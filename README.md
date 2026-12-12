@@ -21,8 +21,9 @@ flowchart LR
 | Proxmox VE | Runs virtual machines and containers | [Server setup](docs/01-server-setup.md) |
 | Tailscale | Reaches the server from outside without opening router ports | [Remote access](docs/03-tailscale.md) |
 | AdGuard Home | Filters DNS to block ads and trackers | [DNS filtering](docs/04-adguard-home.md) |
+| Temperature alerts | Warns my phone if the server gets too hot | [Alerts](docs/05-temperature-alerts.md) |
 
-**Hardware:** HP EliteBook 2560p, Intel Core i5-2410M, 8 GB RAM. It runs with the lid closed, at 25–40 °C when mostly idle.
+**Hardware:** HP EliteBook 2560p, Intel Core i5-2410M, 8 GB RAM. It runs with the lid closed, at 25–43 °C when mostly idle.
 
 ## Start here: the incident report
 
@@ -50,6 +51,7 @@ It covers the evidence, the wrong conclusion along the way, the packet capture t
 - Linux services: systemd, logind and firewall rule listings
 - Linux containers (LXC)
 - VPN-based remote access
+- Scheduled jobs with systemd timers, and basic monitoring
 
 ## Next steps
 
@@ -58,8 +60,9 @@ It covers the evidence, the wrong conclusion along the way, the packet capture t
 - [ ] Use AdGuard on my phone, at home and away
 - [ ] Turn on two-factor login for Proxmox
 - [ ] Learn the Proxmox firewall and write rules for it
-- [ ] Collect logs in one place and set up alerts
+- [ ] Get a warning if the server goes offline
+- [ ] Collect logs in one place and set up security alerts
 
 ## How I worked
 
-I used an AI assistant (Claude Code) throughout. It suggested commands, ran the tests and packet captures from my PC, analysed the results, and helped write these documents. I installed Proxmox, ran the commands on the server, changed the router and container settings, and checked the results.
+I used an AI assistant (Claude Code) throughout. It suggested commands, wrote the temperature alert script, ran the tests and packet captures from my PC, analysed the results, and helped write these documents. I installed Proxmox, ran the commands on the server, changed the router and container settings, and checked the results.

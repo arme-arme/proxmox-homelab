@@ -76,4 +76,6 @@ A closed laptop can run warmer, so I checked the sensors:
 cat /sys/class/thermal/thermal_zone*/temp
 ```
 
-The values are in thousandths of a degree. Mine were 31, 39, 31, 25 and 40 °C. Two other sensors read 0 and are probably unused. I haven't measured it under heavy load yet.
+The values are in thousandths of a degree. Mine were 31, 39, 31, 25 and 40 °C. Two other sensors read 0 and are probably unused. A later check with AdGuard and Tailscale running peaked at 43 °C. I haven't measured it under heavy load yet.
+
+The server now also [warns my phone](05-temperature-alerts.md) if it gets too hot.
