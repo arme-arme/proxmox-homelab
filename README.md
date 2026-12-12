@@ -65,4 +65,10 @@ It covers the evidence, the wrong conclusion along the way, the packet capture t
 
 ## How I worked
 
-I used an AI assistant (Claude Code) throughout. It suggested commands, wrote the temperature alert script, ran the tests and packet captures from my PC, analysed the results, and helped write these documents. I installed Proxmox, ran the commands on the server, changed the router and container settings, and checked the results.
+I built this together with an AI assistant (Claude Code).
+
+**I did the hands-on parts:** installing Proxmox, running the commands on the server, setting up the router, the AdGuard container and my phone, restarting the router to fix the incident, and confirming that things worked.
+
+**The assistant did the main testing and the documentation:** it investigated the network fault, ran most of the tests and the packet capture analysis, wrote the temperature alert script and the commands, and wrote these pages. Where a page says "I tested", the assistant usually ran the test.
+
+I'm using this project to learn how each part works.
