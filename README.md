@@ -1,0 +1,65 @@
+# Proxmox home lab
+
+I turned an old HP EliteBook into a home server, and I'm documenting what I build, what breaks and how I fix it. I'm using it to learn Linux administration, networking and security.
+
+This is my first Proxmox setup, started in December 2026.
+
+## What's running
+
+```mermaid
+flowchart LR
+    Internet --- Router[Home router]
+    Router --- PC[Main PC]
+    Router --- PVE[EliteBook: Proxmox VE]
+    PVE --- AGH[Container: AdGuard Home]
+    Phone[Phone] -. Tailscale VPN .- PVE
+    PC -. DNS queries .-> AGH
+```
+
+| Part | What it does | Details |
+|---|---|---|
+| Proxmox VE | Runs virtual machines and containers | [Server setup](docs/01-server-setup.md) |
+| Tailscale | Reaches the server from outside without opening router ports | [Remote access](docs/03-tailscale.md) |
+| AdGuard Home | Filters DNS to block ads and trackers | [DNS filtering](docs/04-adguard-home.md) |
+
+**Hardware:** HP EliteBook 2560p, Intel Core i5-2410M, 8 GB RAM. It runs with the lid closed, at 25–40 °C when mostly idle.
+
+## Start here: the incident report
+
+The most useful thing I learned came from a fault. The Proxmox web page timed out even though ping worked, and the cause was neither the server nor the PC.
+
+**[Read the incident report: ping works, but every TCP connection times out](docs/02-incident-tcp-timeout.md)**
+
+It covers the evidence, the wrong conclusion along the way, the packet capture that found the problem, and the fix.
+
+## Security decisions
+
+| Decision | Why |
+|---|---|
+| No port forwarding to the server | The Proxmox login page shouldn't be reachable from the internet |
+| Tailscale for remote access | Only devices signed in to my private network can connect |
+| AdGuard in its own container | A problem there is kept apart from the Proxmox host, and it can be restored on its own |
+| Unneeded package sources disabled, updates from official sources | The server gets security updates without a paid subscription |
+| Private details left out of this repo | MAC addresses, Tailscale addresses, accounts and router details are removed |
+
+## What I practised
+
+- Installing and updating a Debian-based hypervisor
+- IPv4 addressing, DHCP, DNS, ARP and MAC addresses
+- Finding a fault layer by layer, and reading packet captures
+- Linux services: systemd, logind and firewall rule listings
+- Linux containers (LXC)
+- VPN-based remote access
+
+## Next steps
+
+- [ ] Confirm the DHCP reservations survive a router restart
+- [ ] Keep container backups on a separate disk, and test a restore
+- [ ] Use AdGuard on my phone, at home and away
+- [ ] Turn on two-factor login for Proxmox
+- [ ] Learn the Proxmox firewall and write rules for it
+- [ ] Collect logs in one place and set up alerts
+
+## How I worked
+
+I used an AI assistant (Claude Code) throughout. It suggested commands, ran the tests and packet captures from my PC, analysed the results, and helped write these documents. I installed Proxmox, ran the commands on the server, changed the router and container settings, and checked the results.
