@@ -73,6 +73,12 @@
       "file": "Clumps-neoforge-1.21.1-19.0.0.1.jar"
     },
     {
+      "slug": "collective",
+      "projectID": 342584,
+      "fileID": 10280923,
+      "file": "collective-1.21.1-8.97.jar"
+    },
+    {
       "slug": "connector",
       "projectID": 890127,
       "fileID": 8654089,
@@ -341,6 +347,12 @@
       "projectID": 619986,
       "fileID": 7216094,
       "file": "optigui-2.3.0-beta.9+1.21.jar"
+    },
+    {
+      "slug": "ore-harvester",
+      "projectID": 1022944,
+      "fileID": 9511893,
+      "file": "oreharvester-1.21.1-2.2.jar"
     },
     {
       "slug": "paginatedadvancements",

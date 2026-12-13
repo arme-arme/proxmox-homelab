@@ -56,7 +56,7 @@ It then shows the disk and only continues after I type `ERASE SPCC`. All of thes
 
 It would have been easy to just try the erase again. Instead, I used a test that only reads from the disk and counts every connection error in the system log. After plugging the SSD in again, it read 20 GB without a single error, on the same port that had failed before.
 
-**Likely cause:** a loose plug or too little power. It wasn't proven which one. The script now refuses to erase on a bad connection, and stops if the connection drops along the way.
+**Likely cause:** I first suspected a loose plug or too little power. Later that day the same adapter [froze and took parts of Proxmox with it](10-incident-disks-page.md), so the adapter itself was probably the problem. The SSD now uses a third one, with a JMicron JMS578 chip. The script now refuses to erase on a bad connection, and stops if the connection drops along the way.
 
 ## What went wrong: a wrong password that was right
 
@@ -80,6 +80,7 @@ net use Z: \\SERVER\files /persistent:yes
 | Writing 300 MB on the server and reading it back | Identical, 29 MB per second |
 | 1 GB from Windows to the SSD and back | Identical, 29 and 31 MB per second |
 | Opening the folder without logging in | Refused |
+| Third adapter: writing 500 MB and reading it back | Identical, no connection errors |
 
 **Not tested yet on the real server:** the `eject` and `reconnect` commands, starting the laptop without the SSD, and how the connection holds up over weeks.
 
@@ -93,10 +94,15 @@ bash setup.sh eject       # before unplugging the SSD
 bash setup.sh reconnect   # after plugging it back in
 ```
 
+Two more scripts help when the SSD stops answering:
+
+- [`check.sh`](../file-server/check.sh) shows what is stuck, without touching the disks
+- [`repair.sh`](../file-server/repair.sh) frees Proxmox, checks the files and tests the adapter
+
 The model name of the SSD and the IP range are mine, so they need changing anywhere else.
 
 ## Limits
 
 - **Speed:** the laptop has USB 2.0, so about 30 MB per second is the most.
 - **It isn't a backup by itself.** Files that exist only on this SSD can still be lost with it.
-- **The connection failed once.** Until it has proven itself, important files stay in a second place too.
+- **The connection has failed before.** Until the third adapter has proven itself, important files stay in a second place too.

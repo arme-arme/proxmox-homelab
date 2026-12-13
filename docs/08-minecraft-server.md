@@ -74,6 +74,7 @@ bash setup.sh                  # make the container, or update it
 bash setup.sh friends          # connect playit.gg
 bash setup.sh address NAME     # show the friends' address on the dashboard
 bash setup.sh add PLAYER       # let a player join
+bash setup.sh new-world        # start a new survival world, the old one is kept
 ```
 
 The IP addresses are from my network, so they need changing anywhere else.
@@ -111,6 +112,26 @@ Fabric and NeoForge are two different systems for loading mods, and a mod for on
 
 None of these could be seen from the list of mods. Only starting the real server and a real game showed them.
 
+**Since then:** Ore Harvester, which mines a whole ore vein at once, and the library it needs were added. That makes 39 mods on the server and 83 in the game. All other mods kept their exact versions.
+
+## What went wrong: blocks that wouldn't break
+
+After starting a new survival world, I couldn't break any blocks. Only grass worked. The server ran at full speed, and the connection was fine.
+
+| Check | Result | What it told me |
+|---|---|---|
+| The newest mod, Ore Harvester | Its files and code were fine | The obvious suspect was innocent |
+| Mining directly on a test server | Every block broke in the right time | The server was fine |
+| A real game with the same mods | Mining began again 20 times a second, so no block was ever finished | The fault was in the players' game |
+
+**Cause:** Debugify, a Fabric mod that repairs small game bugs. One of its fixes answers the question "is this still the same tool?". NeoForge asks the opposite at that place: "should mining start over?". Connector moved the fix across without turning the answer around, so "yes, same tool" became "yes, start over".
+
+It had been there since the two collections were combined. Nobody noticed, because in creative mode blocks break at once, and so does grass in survival.
+
+**Fix:** only that one repair is [switched off](../minecraft/pack/overrides/config/debugify.json). In the same test game, a block then broke after 18 ticks, just under a second, and a vein of five ores broke together.
+
+**Lesson:** the first test with all mods only checked that the game started, joined and looked right. It should have included breaking a block in survival.
+
 ## What went wrong: the tunnel that led nowhere
 
 playit.gg gave me an address, but nobody could have joined through it.
@@ -139,8 +160,10 @@ The dashboard now tests the friends' address through the internet all the time, 
 | A real game with all 81 mods joining that server | Joined, menus and new blocks looked right |
 | Stop | World saved, clean shutdown |
 | Backup, then unpacking it | Identical to the world |
-| [12 automated tests](../minecraft/tests/test_mc.py) for the statistics and the terminal | Passed |
+| [13 automated tests](../minecraft/tests/test_mc.py) for the statistics and the terminal | Passed |
 | Installer against a fake Proxmox, including wrong input | Passed |
+| The server with 39 mods, after adding Ore Harvester | Started without errors, full speed |
+| Breaking blocks in a real survival game, after the fix | Works |
 
 **On the real server:**
 
@@ -150,14 +173,15 @@ The dashboard now tests the friends' address through the internet all the time, 
 | Remote control and statistics ports, from my PC | Blocked |
 | Terminal commands without logging in | Refused |
 | Joining through playit.gg without a Minecraft account | The server demands a signed-in account |
+| Starting a new world | Worked, and the old world was kept |
 | One player with all the mods | Full speed, 8–11 ms per tick, where 50 is the limit |
 | Laptop temperature | About 69 °C during the installation, 53–56 °C with one player |
 
-**Not tested yet:** several people playing at once, a real player who isn't on the allow list, and the rule that stops the container from reaching my home network.
+**Not tested yet:** the mining fix in a game on the real server, several people playing at once, a real player who isn't on the allow list, and the rule that stops the container from reaching my home network.
 
 ## Limits
 
-- **The laptop is from 2011.** It runs 37 mods well with one player. How it copes with several players exploring at once is still open.
+- **The laptop is from 2011.** It runs the mods well with one player. How it copes with several players exploring at once is still open.
 - **All mods have to be updated together.** A player with a different version of a game mod can't join.
 - **The terminal password isn't encrypted on its way.** It only works inside my home network, and I use a separate password for it.
 - **Friends depend on playit.gg.** If it's down, only players at home can join.

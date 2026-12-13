@@ -27,6 +27,8 @@ enchantment-descriptions both Explains enchantments
 jei both Shows every recipe
 jade both Shows what you look at
 appleskin both Shows how filling food is
+ore-harvester both Crouch and mine a whole ore vein
+collective both library
 mouse-tweaks client Easier inventory
 xaeros-minimap client Small map
 ambientsounds client Nature sounds
@@ -66,6 +68,7 @@ forge-config-api-port both library
 # From the second collection, only made for Fabric
 animatica@fabric client Animated textures
 better-mount-hud@fabric client Food and health while riding
+# Its fix MC-176559 is off in pack/overrides/config/debugify.json: on NeoForge it makes mining start over forever
 debugify@fabric client Fixes many small bugs
 fabrishot@fabric client Large screenshots
 fastquit@fabric client Leave a world faster

@@ -6,6 +6,7 @@
 #   bash setup.sh remove NAME    stop letting a player join
 #   bash setup.sh address NAME   show friends' address on Homepage, for example: address my-server.example.gg
 #   bash setup.sh password       change the password of the web terminal
+#   bash setup.sh new-world      start a new survival world (the old one is kept)
 set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -33,6 +34,14 @@ ask_password() { # sets PASSWORD
 save_password() {
   printf '%s\n' "$PASSWORD" | pct exec "$CT" -- runuser -u minecraft -- /usr/local/bin/mc --set-password
 }
+wait_for_server() {
+  for _ in $(seq 120); do
+    if in_ct /usr/local/bin/mc list >/dev/null 2>&1; then return; fi
+    sleep 5
+  done
+  in_ct journalctl -u minecraft -n 25 --no-pager || true
+  die "the server did not start within 10 minutes."
+}
 
 case "${1:-}" in
   address)
@@ -41,7 +50,7 @@ case "${1:-}" in
     chmod 644 /etc/minecraft-address
     echo "Homepage now shows friends this address: $2"
     exit 0 ;;
-  add|remove|friends|password)
+  add|remove|friends|password|new-world)
     [ -n "$CT" ] || die "there is no Minecraft server yet. Run setup.sh first."
     running "$CT" || die "the Minecraft server is off. Start container $CT first." ;;
 esac
@@ -54,6 +63,20 @@ case "${1:-}" in
     ask_password
     save_password
     echo "Password changed."
+    exit 0 ;;
+  new-world)
+    echo "This starts a new survival world. Everybody begins again with nothing."
+    echo "The world you have now is put aside, not deleted. Who may join stays the same."
+    read -rp "Type new to go on: " answer
+    [ "$answer" = new ] || die "nothing was changed."
+    read -rp "Seed (just press Enter for a random world): " seed
+    [[ "$seed" =~ ^[A-Za-z0-9_\ -]{0,60}$ ]] || die "use only letters, numbers and spaces in the seed. Nothing was changed."
+    echo "Saving and stopping the server..."
+    pct push "$CT" "$HERE/inside.sh" /root/inside.sh
+    in_ct bash /root/inside.sh new-world "$seed"
+    echo "Making the new world. The old CPU needs a few minutes..."
+    wait_for_server
+    echo "NEW WORLD READY. Join with the same address as before."
     exit 0 ;;
   friends)
     echo "Installing playit.gg in container $CT..."
@@ -123,13 +146,8 @@ if ! in_ct test -f /opt/minecraft/console.json; then
   save_password
 fi
 
-echo "3/4 First start. The old CPU needs a few minutes to make the world..."
-ok=""
-for _ in $(seq 120); do
-  if in_ct /usr/local/bin/mc list >/dev/null 2>&1; then ok=1; break; fi
-  sleep 5
-done
-[ -n "$ok" ] || { in_ct journalctl -u minecraft -n 25 --no-pager || true; die "the server did not start within 10 minutes."; }
+echo "3/4 Starting. The old CPU needs a few minutes..."
+wait_for_server
 
 echo "4/4 Players..."
 if [ -n "$PLAYER" ]; then

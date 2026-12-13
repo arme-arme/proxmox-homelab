@@ -2,6 +2,7 @@
 # Runs inside the Minecraft container, started by setup.sh.
 #   inside.sh server      install or update the Minecraft server
 #   inside.sh playit      install playit.gg, so friends can join through a normal address
+#   inside.sh new-world [SEED]   put the world aside and start a new one in survival
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -70,5 +71,19 @@ case "${1:-}" in
     fi
     systemctl enable -q --now playit
     ;;
-  *) echo "Usage: inside.sh server | playit"; exit 1 ;;
+  new-world)
+    cd "$MC"
+    systemctl stop minecraft   # saves the world first
+    if [ -d world ]; then
+      keep="old-worlds/world-$(date +%Y%m%d-%H%M%S)"   # not in backups/, where old copies get deleted
+      install -d -o minecraft -g minecraft old-worlds
+      mv world "$keep"
+      echo "    The old world is kept in $MC/$keep"
+    fi
+    # The server sets these in the new world when it makes it
+    sed -i -e '/^level-seed=/d' -e '/^gamemode=/d' -e '/^hardcore=/d' server.properties
+    printf '\ngamemode=survival\nhardcore=false\nlevel-seed=%s\n' "${2:-}" >> server.properties
+    systemctl start --no-block minecraft
+    ;;
+  *) echo "Usage: inside.sh server | playit | new-world [SEED]"; exit 1 ;;
 esac

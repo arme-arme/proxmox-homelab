@@ -36,13 +36,17 @@ flowchart LR
 
 ![Dashboard with Proxmox and AdGuard status, network links and bookmarks](docs/images/homepage.jpg)
 
-## Start here: the incident report
+## Start here: the incident reports
 
 The most useful thing I learned came from a fault. The Proxmox web page timed out even though ping worked, and the cause was neither the server nor the PC.
 
 **[Read the incident report: ping works, but every TCP connection times out](docs/02-incident-tcp-timeout.md)**
 
 It covers the evidence, the wrong conclusion along the way, the packet capture that found the problem, and the fix.
+
+**[Second incident: one USB adapter froze the Proxmox page](docs/10-incident-disks-page.md)**
+
+A dashboard error that led through two Proxmox services and a stuck process to a cheap adapter.
 
 ## Security decisions
 
@@ -73,6 +77,7 @@ It covers the evidence, the wrong conclusion along the way, the packet capture t
 - Publishing a service through a tunnel instead of an open router port
 - Pinning software to exact versions and checksums, and testing upgrades before installing them
 - Password storage with scrypt, and blocking password guessing
+- Tracing a hanging service to the hardware behind it, with process states and kernel logs
 - Disks, partitions and file systems in Linux, and sharing them with Windows through Samba
 
 ## Next steps
@@ -92,8 +97,8 @@ It covers the evidence, the wrong conclusion along the way, the packet capture t
 
 I built this together with an AI assistant (Claude Code).
 
-**I did the hands-on parts:** installing Proxmox, running the commands on the server, setting up the router, the AdGuard container, Homepage, the playit.gg tunnel and my phone, connecting the external SSD, restarting the router to fix the incident, and confirming that things worked.
+**I did the hands-on parts:** installing Proxmox, running the commands on the server, setting up the router, the AdGuard container, Homepage, the playit.gg tunnel and my phone, connecting the external SSD and swapping its adapter, restarting the router to fix the incident, and confirming that things worked.
 
-**The assistant did the main testing and the documentation:** it investigated the network fault, ran most of the tests and the packet capture analysis, wrote the temperature alert script and the commands, made the dashboard theme, customization and setup script, wrote the service checks, the Minecraft installer, the web terminal and their tests, and wrote these pages. Where a page says "I tested", the assistant usually ran the test.
+**The assistant did the main testing and the documentation:** it investigated the network fault, ran most of the tests and the packet capture analysis, wrote the temperature alert script and the commands, made the dashboard theme, customization and setup script, wrote the service checks, the Minecraft installer, the web terminal and their tests, the disk check and repair scripts, and wrote these pages. Where a page says "I tested", the assistant usually ran the test.
 
 I'm using this project to learn how each part works.

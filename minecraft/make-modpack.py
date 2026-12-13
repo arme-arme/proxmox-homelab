@@ -5,7 +5,7 @@ import json
 import os
 import zipfile
 
-VERSION = "2"
+VERSION = "4"
 here = os.path.dirname(os.path.abspath(__file__))
 
 

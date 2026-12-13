@@ -181,6 +181,19 @@
       "sha512": "314d8d8e640d73041f27e0f3f2cad7aad8b4c77dbd7fb31700ef7760362261f77085eed5289555c725d99c3f47a114e7290cd608f39c9f0f12ef74958463bdcc"
     },
     {
+      "slug": "collective",
+      "name": "Collective",
+      "version": "1.21.1-8.97-fabric+forge+neo",
+      "type": "release",
+      "side": "both",
+      "about": "library",
+      "file": "collective-1.21.1-8.97.jar",
+      "url": "https://cdn.modrinth.com/data/e0M1UDsY/versions/WeB7PDiq/collective-1.21.1-8.97.jar",
+      "size": 1754507,
+      "sha1": "bbf6ced8df9045bb52cd7b286146da70dc711265",
+      "sha512": "a896c7c7c5af697e47de5c5f7b544b12e300c1cc922bc62bfb5ca61a075cf4e1e489a55aa407f9ceb62f9ee91abc4a8890e6fbce3fd0af1856e4d090f40a96dd"
+    },
+    {
       "slug": "connector",
       "name": "Sinytra Connector",
       "version": "2.0.0-beta.17+1.21.1",
@@ -776,6 +789,19 @@
       "size": 614152,
       "sha1": "9f72bd80779118624138cace74da349b5cf31b6f",
       "sha512": "c2b3f40af056ab93216c866f64c7376e1d1ddce8897f69a6042afea45ae9f108909f19a4be0e9d11bc564bbe45f5fb50b510ba8081c2a7d0bd255fc555d62108"
+    },
+    {
+      "slug": "ore-harvester",
+      "name": "Ore Harvester",
+      "version": "1.21.1-2.2-fabric+forge+neo",
+      "type": "release",
+      "side": "both",
+      "about": "Crouch and mine a whole ore vein",
+      "file": "oreharvester-1.21.1-2.2.jar",
+      "url": "https://cdn.modrinth.com/data/Xiv4r347/versions/ry7rGvDv/oreharvester-1.21.1-2.2.jar",
+      "size": 95196,
+      "sha1": "362afd4d9fd07650578cb4cee92e75ac85861d65",
+      "sha512": "319db746ebdbb5a9eee57bae56640c4d2d40761f3ea1a95126d0d5ae23b48f1e5d8a9b42a6557c20b8c92321e6705d321df7c5121cba6f61ba4e0171fd3e0d74"
     },
     {
       "slug": "paginatedadvancements",
