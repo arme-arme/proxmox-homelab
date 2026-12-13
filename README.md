@@ -14,6 +14,7 @@ flowchart LR
     PVE --- AGH[Container: AdGuard Home]
     PVE --- HP[Container: Homepage]
     PVE --- MC[Container: Minecraft]
+    PVE --- FS[Container: File server]
     Friends[Friends] -. Game tunnel .-> MC
     Phone[Phone] -. Tailscale VPN .- PVE
     PC -. DNS queries .-> AGH
@@ -29,6 +30,7 @@ flowchart LR
 | Homepage | One start page with live status and links | [Dashboard](docs/06-homepage-dashboard.md) |
 | Service checks | Tells my phone when a service goes offline or comes back | [Monitoring](docs/07-service-monitoring.md) |
 | Minecraft server | A modded game server my friends can join, fenced off from my home network | [Game server](docs/08-minecraft-server.md) |
+| Network storage | An external SSD that shows up as a drive in Windows | [File server](docs/09-network-storage.md) |
 
 **Hardware:** HP EliteBook 2560p, Intel Core i5-2410M, 8 GB RAM. It runs with the lid closed, at 25–46 °C when mostly idle.
 
@@ -71,6 +73,7 @@ It covers the evidence, the wrong conclusion along the way, the packet capture t
 - Publishing a service through a tunnel instead of an open router port
 - Pinning software to exact versions and checksums, and testing upgrades before installing them
 - Password storage with scrypt, and blocking password guessing
+- Disks, partitions and file systems in Linux, and sharing them with Windows through Samba
 
 ## Next steps
 
@@ -89,7 +92,7 @@ It covers the evidence, the wrong conclusion along the way, the packet capture t
 
 I built this together with an AI assistant (Claude Code).
 
-**I did the hands-on parts:** installing Proxmox, running the commands on the server, setting up the router, the AdGuard container, Homepage, the playit.gg tunnel and my phone, restarting the router to fix the incident, and confirming that things worked.
+**I did the hands-on parts:** installing Proxmox, running the commands on the server, setting up the router, the AdGuard container, Homepage, the playit.gg tunnel and my phone, connecting the external SSD, restarting the router to fix the incident, and confirming that things worked.
 
 **The assistant did the main testing and the documentation:** it investigated the network fault, ran most of the tests and the packet capture analysis, wrote the temperature alert script and the commands, made the dashboard theme, customization and setup script, wrote the service checks, the Minecraft installer, the web terminal and their tests, and wrote these pages. Where a page says "I tested", the assistant usually ran the test.
 
