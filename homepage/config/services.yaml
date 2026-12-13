@@ -25,6 +25,50 @@
           password: '@@ADGUARD_PASS@@'
         # ADGUARD-WIDGET-END
 
+- Health:
+    - Internet:
+        icon: mdi-web
+        description: Connection, and traffic through the server
+        siteMonitor: http://192.168.0.19:9105/check/internet
+        widget:
+          type: customapi
+          url: http://192.168.0.19:9105/status.json
+          refreshInterval: 5000
+          mappings:
+            - field: internet.state
+              label: Status
+            - field: internet.ms
+              label: Response
+              suffix: ms
+            - field: traffic.down
+              label: Download
+              format: float
+              suffix: Mbps
+            - field: traffic.up
+              label: Upload
+              format: float
+              suffix: Mbps
+
+    # SSD-CARDS
+
+    - Storage:
+        icon: mdi-database
+        description: How full the server is
+        widget:
+          type: customapi
+          url: https://192.168.0.19:8006/api2/json/nodes/@@PVE_NODE@@/storage
+          headers:
+            Authorization: PVEAPIToken=homepage@pve!dashboard=@@PVE_SECRET@@
+          refreshInterval: 60000
+          display: dynamic-list
+          mappings:
+            items: data
+            name: storage
+            label: used_fraction
+            scale: 100
+            format: percent
+            suffix: used
+
 - Network:
     - Router:
         icon: router.png
@@ -36,8 +80,16 @@
         icon: tailscale.png
         href: https://login.tailscale.com/admin/machines
         description: Reach home from anywhere
+        siteMonitor: http://192.168.0.19:9105/check/tailscale
 
     - Temperature alerts:
         icon: ntfy.png
         href: https://ntfy.sh/app
         description: Phone warning at 80 °C
+        siteMonitor: http://192.168.0.19:9105/check/alerts
+
+- VMs and LXCs:
+    # GUEST-CARDS
+
+- Docker:
+    # DOCKER-CARDS

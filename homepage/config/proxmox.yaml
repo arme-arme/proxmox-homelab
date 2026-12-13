@@ -1,0 +1,5 @@
+---
+'@@PVE_NODE@@':
+  url: https://192.168.0.19:8006
+  token: homepage@pve!dashboard
+  secret: '@@PVE_SECRET@@'

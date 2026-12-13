@@ -4,16 +4,18 @@ set -eu
 umask 077
 NEW=/root/homepage-new
 BACKUPS=/root/homepage-backups
-FILES="settings.yaml widgets.yaml services.yaml bookmarks.yaml custom.css"
+FILES="settings.yaml widgets.yaml services.yaml bookmarks.yaml docker.yaml proxmox.yaml custom.css"
 
 CID=""
 DIR=""
-if [ -d /opt/homepage/config ]; then
-  DIR=/opt/homepage/config
-elif command -v docker >/dev/null 2>&1; then
+# Docker first: its settings can sit in the same folder as a normal install.
+if command -v docker >/dev/null 2>&1; then
   CID=$(docker ps --format '{{.ID}} {{.Image}} {{.Names}}' | grep -i homepage | head -n 1 | cut -d' ' -f1)
-  [ -n "$CID" ] || { echo "No running Homepage in Docker here."; exit 1; }
+fi
+if [ -n "$CID" ]; then
   DIR=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/app/config"}}{{.Source}}{{end}}{{end}}' "$CID")
+elif [ -d /opt/homepage/config ]; then
+  DIR=/opt/homepage/config
 else
   echo "Could not find where Homepage keeps its settings."; exit 1
 fi
@@ -29,7 +31,7 @@ put() { # put SRC FILE: overwrite in place, so the file keeps its owner
   if [ -n "$DIR" ]; then
     [ -f "$DIR/$2" ] || { : > "$DIR/$2"; chown --reference="$DIR" "$DIR/$2"; }
     cat "$1" > "$DIR/$2"
-    if [ "$2" = services.yaml ]; then chmod 600 "$DIR/$2"; fi
+    case "$2" in services.yaml|proxmox.yaml) chmod 600 "$DIR/$2" ;; esac
   else
     docker cp "$1" "$CID:/app/config/$2" >/dev/null
   fi

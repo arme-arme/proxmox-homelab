@@ -20,6 +20,18 @@ layout:
     icon: mdi-server
     style: row
     columns: 2
+  Health:
+    icon: mdi-heart-pulse
+    style: row
+    columns: 3
+  VMs and LXCs:
+    icon: mdi-cube-outline
+    style: row
+    columns: 3
+  Docker:
+    icon: mdi-docker
+    style: row
+    columns: 3
   Network:
     icon: mdi-lan
     style: row

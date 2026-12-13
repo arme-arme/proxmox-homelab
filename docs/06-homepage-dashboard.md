@@ -25,9 +25,11 @@ I had a separate address for every part of the home lab. I wanted one start page
 | Top bar | Server CPU, memory, temperature and uptime, web search, weather and clock |
 | Home Lab | Proxmox (containers, CPU, memory) and AdGuard Home (queries, blocked requests) |
 | Network | Router, Tailscale and temperature alerts |
+| Health | Internet, SSD health, storage and network traffic |
+| VMs and LXCs, Docker | Status, CPU and memory of each one |
 | Bookmarks | My links, cyber security learning sites and home lab manuals |
 
-A green dot means the service answered, and a red one means it didn't.
+A green dot means the service answered, and a red one means it didn't. How the checks and phone notifications work is on its own page: [Service monitoring](07-service-monitoring.md).
 
 ## Files
 
@@ -35,10 +37,12 @@ A green dot means the service answered, and a red one means it didn't.
 |---|---|
 | [`settings.yaml`](../homepage/config/settings.yaml) | Theme and layout |
 | [`widgets.yaml`](../homepage/config/widgets.yaml) | Top bar |
-| [`services.yaml`](../homepage/config/services.yaml) | Home Lab and Network cards |
+| [`services.yaml`](../homepage/config/services.yaml) | Home Lab, Health and Network cards |
+| [`docker.yaml`](../homepage/config/docker.yaml), [`proxmox.yaml`](../homepage/config/proxmox.yaml) | Where Homepage finds Docker and Proxmox |
 | [`bookmarks.yaml`](../homepage/config/bookmarks.yaml) | Links |
 | [`custom.css`](../homepage/config/custom.css) | Background |
 | [`setup.sh`](../homepage/setup.sh) | Runs on the Proxmox host |
+| [`render.py`](../homepage/render.py) | Makes a card for each disk, VM, LXC and Docker container |
 | [`inside.sh`](../homepage/inside.sh) | Runs inside the Homepage container |
 
 There are no real passwords in these files. Words like `@@PVE_SECRET@@` are placeholders that the script fills in on the server.
@@ -56,10 +60,14 @@ The script:
 1. Finds the Homepage container by its IP address.
 2. Creates a read-only Proxmox account and API key.
 3. Asks for the AdGuard login and checks that it works.
-4. Backs up the old settings and installs the new ones.
-5. Checks that the page loads. If it doesn't, it puts the old settings back.
+4. Looks up the disks, VMs, LXCs and Docker containers and makes their cards.
+5. Installs the [service checks](07-service-monitoring.md).
+6. Backs up the old settings and installs the new ones.
+7. Checks that the page loads. If it doesn't, it puts the old settings back.
 
-To undo the last install:
+I run it again after adding a VM, LXC or Docker container, so it gets a card.
+
+To undo the last change to the page:
 
 ```bash
 bash setup.sh restore
@@ -92,6 +100,8 @@ The IP addresses in the script and config are from my network, so they need chan
 
 The undo and the automatic rollback were only tested on the fake setup.
 
+**A mistake I fixed later:** the first version of the script tried to restart Homepage as a normal system service, but mine runs in Docker. The page still changed, because Homepage rereads its settings by itself. The script now checks for Docker first.
+
 ## Security and limits
 
 - **The Proxmox account can only look.** It has the `PVEAuditor` role, no password, and an API key with its own separate permissions.
@@ -99,4 +109,5 @@ The undo and the automatic rollback were only tested on the fake setup.
 - **Logins are stored as plain text on the server.** The script limits those files to their owner, but anyone with root access can read them.
 - **Logins don't show up in the page's service list.** I checked what Homepage sends to the browser there, and the usernames and passwords weren't in it.
 - **The dashboard has no login of its own.** Anyone on my home network can open it and see the status and links. It isn't reachable from the internet, and adding a login is on my list.
+- **Homepage can talk to Docker directly.** That's how it shows container status, but Docker access is powerful: someone who broke into Homepage could control the other containers on the same Docker. A read-only helper in between would be safer.
 - **It runs on the server it watches.** If the server is off, the dashboard is off too.

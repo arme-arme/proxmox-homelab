@@ -1,0 +1,28 @@
+{
+  "listen": ["192.168.0.19", 9105],
+  "allow": ["127.0.0.1", "192.168.0.19", "192.168.0.178"],
+  "interface": "nic0",
+  "every": 30,
+  "down_after": 3,
+  "up_after": 2,
+  "checks": [
+    {"id": "router", "name": "Router", "type": "http", "target": "http://192.168.0.1",
+     "note": "Wi-Fi and internet may be affected."},
+    {"id": "internet", "name": "Internet", "type": "tcp", "target": ["1.1.1.1:443", "8.8.8.8:443"], "needs": "router",
+     "note": "The home network itself still works."},
+    {"id": "proxmox", "name": "Proxmox", "type": "http", "target": "https://192.168.0.19:8006",
+     "note": "The server runs, but its web page does not answer."},
+    {"id": "adguard", "name": "AdGuard Home", "type": "dns", "target": "192.168.0.131",
+     "note": "Devices that use it can not open websites until it is back."},
+    {"id": "homepage", "name": "Homepage", "type": "http", "target": "http://192.168.0.178:3000/api/healthcheck",
+     "note": "The dashboard does not open."},
+    {"id": "docker", "name": "Docker containers", "type": "docker", "needs": "homepage",
+     "target": "http://192.168.0.178:3000/api/docker/statuses?server=my-docker",
+     "note": "Look at the Docker section on Homepage."},
+    {"id": "tailscale", "name": "Tailscale", "type": "tailscale", "needs": "internet",
+     "note": "You can not reach home from outside."},
+    {"id": "alerts", "name": "Temperature alerts", "type": "heartbeat", "target": "/run/temp-alert.last", "max_age": 240, "needs": "internet",
+     "url": "https://ntfy.sh/v1/health",
+     "note": "Overheating warnings may not arrive."}
+  ]
+}

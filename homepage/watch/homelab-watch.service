@@ -1,0 +1,20 @@
+[Unit]
+Description=Home lab service checks and notifications
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/bin/homelab-watch
+Restart=always
+RestartSec=10
+# No admin rights: a temporary user that can only read what it needs
+DynamicUser=yes
+LoadCredential=temp-alert.conf:/etc/temp-alert.conf
+CapabilityBoundingSet=
+ProtectHome=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+MemoryMax=100M
+
+[Install]
+WantedBy=multi-user.target

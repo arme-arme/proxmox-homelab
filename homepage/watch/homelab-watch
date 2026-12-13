@@ -1,0 +1,347 @@
+#!/usr/bin/python3
+"""Checks the home lab services, measures network traffic, and sends a phone
+notification through ntfy when something goes offline or comes back.
+
+Homepage reads the results from  /status.json  and  /check/<id>.
+Settings: /etc/homelab-watch.json    ntfy topic: /etc/temp-alert.conf
+Send a test message:  homelab-watch --test
+"""
+import http.client
+import json
+import os
+import random
+import socket
+import ssl
+import struct
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+CONFIG = "/etc/homelab-watch.json"
+NTFY = "ntfy.sh"
+TIMEOUT = 8
+
+
+# ---------- checks: each returns (ok, milliseconds or None, detail) ----------
+
+def fetch(url, timeout=TIMEOUT):
+    """GET without following redirects. Returns (status, body)."""
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *args, **kwargs):
+            return None
+    # Proxmox uses its own certificate. No secrets are sent, so that is fine here.
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+    opener = urllib.request.build_opener(
+        urllib.request.ProxyHandler({}), NoRedirect, urllib.request.HTTPSHandler(context=ctx))
+    try:
+        with opener.open(url, timeout=timeout) as r:
+            return r.status, r.read(200000)
+    except urllib.error.HTTPError as e:
+        e.close()
+        return e.code, b""
+
+
+def check_http(c):
+    status, _ = fetch(c["target"])
+    return status < 404, None, "answered with error %d" % status
+
+
+def check_tcp(c):
+    for target in c["target"]:
+        host, port = target.rsplit(":", 1)
+        start = time.monotonic()
+        try:
+            socket.create_connection((host, int(port)), timeout=4).close()
+            return True, max(1, round((time.monotonic() - start) * 1000)), ""
+        except OSError:
+            continue
+    return False, None, "no answer"
+
+
+def dns_query(server, name, timeout=4):
+    """Ask one DNS server for an IPv4 address. Returns a list, or raises OSError."""
+    qid = random.randrange(65536)
+    q = struct.pack(">HHHHHH", qid, 0x0100, 1, 0, 0, 0)
+    q += b"".join(bytes([len(p)]) + p.encode() for p in name.split(".")) + b"\0" + struct.pack(">HH", 1, 1)
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.settimeout(timeout)
+        s.connect((server, 53))
+        s.send(q)
+        r = s.recv(2048)
+    if len(r) < 12 or struct.unpack(">H", r[:2])[0] != qid:
+        raise OSError("bad DNS answer")
+    found, pos = [], len(q)
+    for _ in range(struct.unpack(">H", r[6:8])[0]):
+        while pos < len(r) and r[pos] and r[pos] < 192:
+            pos += r[pos] + 1
+        pos += 2 if pos < len(r) and r[pos] >= 192 else 1
+        if pos + 10 > len(r):
+            break
+        kind, _, _, size = struct.unpack(">HHIH", r[pos:pos + 10])
+        pos += 10
+        if kind == 1 and size == 4:
+            found.append(socket.inet_ntoa(r[pos:pos + 4]))
+        pos += size
+    return found
+
+
+def check_dns(c):
+    # Any answer counts: without internet AdGuard still runs, it just finds nothing.
+    for last in (False, True):
+        try:
+            dns_query(c["target"], "example.com")
+            return True, None, ""
+        except OSError:
+            if last:
+                return False, None, "does not answer DNS questions"
+
+
+def check_docker(c):
+    status, body = fetch(c["target"])
+    found = json.loads(body).get("statuses") if status == 200 else None
+    if found is None:
+        return False, None, "could not read the container list"
+    bad = [n for n in c.get("containers") or sorted(found)  # a removed container is missing from the answer
+           if not str(found.get(n, {}).get("status", "")).startswith("running")
+           or found[n].get("health") == "unhealthy"]
+    return not bad, None, "not running properly: " + ", ".join(bad)
+
+
+def run(*cmd):
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=TIMEOUT).stdout
+
+
+def check_tailscale(c):
+    state = json.loads(run("tailscale", "status", "--json"))
+    ok = state.get("BackendState") == "Running" and (state.get("Self") or {}).get("Online", False)
+    return ok, None, "not connected"
+
+
+def uptime():
+    with open("/proc/uptime") as f:
+        return float(f.read().split()[0])
+
+
+def check_heartbeat(c):
+    """Fine if the target file was touched recently, and the url answers."""
+    try:
+        fresh = time.time() - os.stat(c["target"]).st_mtime < c["max_age"]
+    except FileNotFoundError:
+        fresh = uptime() < 300  # the server just started, give it a moment
+    if not fresh:
+        return False, None, "the temperature check has stopped running"
+    status, _ = fetch(c["url"])
+    return status == 200, None, "the notification service does not answer"
+
+
+CHECKS = {"http": check_http, "tcp": check_tcp, "dns": check_dns, "docker": check_docker,
+          "tailscale": check_tailscale, "heartbeat": check_heartbeat}
+
+
+def run_check(c):
+    try:
+        return CHECKS[c["type"]](c)
+    except Exception as e:  # a failed check is a result, never a reason to stop watching
+        return False, None, "no answer" if isinstance(e, OSError) else "check failed: %s" % type(e).__name__
+
+
+# ---------- notifications ----------
+
+def read_topic():
+    folder = os.environ.get("CREDENTIALS_DIRECTORY", "/etc")
+    with open(os.path.join(folder, "temp-alert.conf")) as f:
+        for line in f:
+            if line.startswith("TOPIC="):
+                return line[6:].strip().strip("'\"")
+    raise SystemExit("no TOPIC in temp-alert.conf")
+
+
+class DirectHTTPS(http.client.HTTPSConnection):
+    """HTTPS that asks 1.1.1.1 for the address if normal DNS is down,
+    so an AdGuard alert still gets out."""
+    def connect(self):
+        try:
+            return super().connect()
+        except socket.gaierror:
+            for ip in dns_query("1.1.1.1", self.host):
+                raw = socket.create_connection((ip, self.port), self.timeout)
+                self.sock = self._context.wrap_socket(raw, server_hostname=self.host)
+                return
+            raise
+
+
+def send(topic, title, text, priority):
+    try:
+        conn = DirectHTTPS(NTFY, timeout=10)
+        conn.request("POST", "/" + topic, body=text.encode(), headers={"Title": title, "Priority": priority})
+        ok = conn.getresponse().status == 200
+        conn.close()
+        return ok
+    except (OSError, http.client.HTTPException):
+        return False
+
+
+def how_long(seconds):
+    m = max(1, round(seconds / 60))
+    if m < 60:
+        return "%d minute%s" % (m, "" if m == 1 else "s")
+    return "%d h %d min" % (m // 60, m % 60)
+
+
+class Watcher:
+    def __init__(self, config, sender, clock=time.time):
+        self.cfg, self.sender, self.clock = config, sender, clock
+        self.state = {c["id"]: {"ok": None, "down": False, "fails": 0, "oks": 0, "since": 0, "ms": None, "detail": ""}
+                      for c in config["checks"]}
+        self.outbox = []  # waits here while the internet is down
+
+    def step(self, results):
+        now = self.clock()
+        for c in self.cfg["checks"]:
+            s, (ok, ms, detail) = self.state[c["id"]], results[c["id"]]
+            s["ok"], s["ms"] = ok, ms
+            if ok:
+                s["fails"], s["oks"] = 0, s["oks"] + 1
+                if s["down"] and s["oks"] >= self.cfg["up_after"]:
+                    s["down"] = False
+                    self.back(c, s, now)
+                continue
+            s["oks"], s["detail"] = 0, detail
+            if c.get("needs") and not results[c["needs"]][0]:
+                continue  # the real cause is reported instead
+            if s["fails"] == 0 and not s["down"]:
+                s["since"] = now
+            s["fails"] += 1
+            if not s["down"] and s["fails"] >= self.cfg["down_after"]:
+                s["down"] = True
+                at = time.strftime("%H:%M", time.localtime(s["since"]))
+                self.outbox.append({"id": c["id"], "title": "Offline: " + c["name"], "priority": "high",
+                                    "text": "Since %s: %s. %s" % (at, s["detail"], c["note"])})
+        self.flush()
+
+    def back(self, c, s, now):
+        text = "It was offline for %s." % how_long(now - s["since"])
+        unsent = [m for m in self.outbox if m["id"] == c["id"]]
+        if unsent:  # the phone never heard about it, so one message is enough
+            self.outbox = [m for m in self.outbox if m["id"] != c["id"]]
+            at = time.strftime("%H:%M", time.localtime(s["since"]))
+            text = "It was offline for %s, from %s." % (how_long(now - s["since"]), at)
+        self.outbox.append({"id": c["id"], "title": "Back online: " + c["name"], "priority": "default", "text": text})
+
+    def flush(self):
+        waiting, failed = [], False
+        for m in self.outbox[-30:]:
+            # An unsent "Offline" whose service just answered: wait, it may become one "Back online".
+            recovering = m["title"].startswith("Offline") and self.state[m["id"]]["ok"]
+            if failed or recovering:
+                waiting.append(m)
+            elif not self.sender(m["title"], m["text"], m["priority"]):
+                failed = True
+                waiting.append(m)
+        self.outbox = waiting
+
+
+# ---------- traffic and web answers ----------
+
+def read_bytes(interface, path="/proc/net/dev"):
+    with open(path) as f:
+        for line in f:
+            name, _, rest = line.partition(":")
+            if name.strip() == interface:
+                v = rest.split()
+                return int(v[0]), int(v[8])
+    raise ValueError("no network card called " + interface)
+
+
+class Traffic:
+    def __init__(self, interface):
+        self.interface, self.down, self.up, self.last = interface, 0.0, 0.0, None
+
+    def update(self, counters, now):
+        if self.last:
+            (d0, u0), t0 = self.last
+            span = now - t0
+            if span > 0 and counters[0] >= d0 and counters[1] >= u0:
+                self.down = round((counters[0] - d0) * 8 / span / 1e6, 2)
+                self.up = round((counters[1] - u0) * 8 / span / 1e6, 2)
+        self.last = (counters, now)
+
+    def loop(self):
+        while True:
+            try:
+                self.update(read_bytes(self.interface), time.monotonic())
+            except (OSError, ValueError):
+                self.down = self.up = 0.0
+            time.sleep(5)
+
+
+def make_handler(watcher, traffic):
+    names = {c["id"]: c["name"] for c in watcher.cfg["checks"]}
+
+    class Handler(BaseHTTPRequestHandler):
+        timeout = 5
+        server_version, sys_version = "homelab-watch", ""
+
+        def answer(self):
+            if self.client_address[0] not in watcher.cfg["allow"]:
+                return self.reply(403, {"error": "not allowed"})
+            if self.path == "/status.json":
+                net = watcher.state.get("internet", {})
+                return self.reply(200, {
+                    "internet": {"state": "Online" if net.get("ok") else "Offline", "ms": net.get("ms") or 0},
+                    "traffic": {"down": traffic.down, "up": traffic.up},
+                    "checks": [{"name": names[i], "state": "waiting" if s["ok"] is None else "ok" if s["ok"] else "offline"}
+                               for i, s in watcher.state.items()]})
+            s = watcher.state.get(self.path[7:]) if self.path.startswith("/check/") else None
+            if s is None:
+                return self.reply(404, {"error": "not found"})
+            return self.reply(200 if s["ok"] else 503, {"ok": bool(s["ok"])})
+
+        do_GET = do_HEAD = answer
+
+        def reply(self, code, data):
+            body = json.dumps(data).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    return Handler
+
+
+def main():
+    topic = read_topic()
+    if "--test" in sys.argv:
+        ok = send(topic, "Service alerts are on", "You get a message here when a home lab service goes offline.", "default")
+        print("Test message sent." if ok else "Could not send the test message.")
+        raise SystemExit(0 if ok else 1)
+
+    with open(CONFIG) as f:
+        cfg = json.load(f)
+    watcher = Watcher(cfg, lambda title, text, priority: send(topic, title, text, priority))
+    traffic = Traffic(cfg["interface"])
+    server = ThreadingHTTPServer(tuple(cfg["listen"]), make_handler(watcher, traffic))
+    server.daemon_threads = True
+    threading.Thread(target=traffic.loop, daemon=True).start()
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    with ThreadPoolExecutor(max_workers=len(cfg["checks"])) as pool:
+        while True:
+            start = time.monotonic()
+            results = dict(zip([c["id"] for c in cfg["checks"]], pool.map(run_check, cfg["checks"])))
+            watcher.step(results)
+            time.sleep(max(1, cfg["every"] - (time.monotonic() - start)))
+
+
+if __name__ == "__main__":
+    main()
