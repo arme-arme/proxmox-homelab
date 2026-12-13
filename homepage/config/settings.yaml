@@ -1,0 +1,32 @@
+---
+title: Home Lab
+description: My home server dashboard
+theme: dark
+color: slate
+headerStyle: clean
+cardStyle: hairline
+blockStyle: refined
+statusStyle: dot
+target: _blank
+useEqualHeights: true
+disableIndexing: true
+
+quicklaunch:
+  searchDescriptions: true
+  provider: google
+
+layout:
+  Home Lab:
+    icon: mdi-server
+    style: row
+    columns: 2
+  Network:
+    icon: mdi-lan
+    style: row
+    columns: 3
+  My Stuff:
+    icon: mdi-star
+  Cyber Security:
+    icon: mdi-shield-lock
+  Home Lab Help:
+    icon: mdi-lifebuoy

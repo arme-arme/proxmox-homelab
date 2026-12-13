@@ -1,0 +1,102 @@
+# Homepage dashboard
+
+[Back to overview](../README.md)
+
+## Goal
+
+I had a separate address for every part of the home lab. I wanted one start page that links to everything and shows whether the server is healthy.
+
+![The finished dashboard](images/homepage.jpg)
+
+*The weather and one device are hidden in this screenshot, and left out of the published config.*
+
+## Who did what
+
+| Me | AI assistant (Claude Code) |
+|---|---|
+| Installed [Homepage](https://gethomepage.dev) in its own container on Proxmox | Made the theme, layout, widgets and links |
+| Ran the setup script on the server and entered the logins | Wrote the setup script and tested it before I ran it |
+| Checked that the finished page works | Checked the live data and wrote this page |
+
+## What it shows
+
+| Section | Contents |
+|---|---|
+| Top bar | Server CPU, memory, temperature and uptime, web search, weather and clock |
+| Home Lab | Proxmox (containers, CPU, memory) and AdGuard Home (queries, blocked requests) |
+| Network | Router, Tailscale and temperature alerts |
+| Bookmarks | My links, cyber security learning sites and home lab manuals |
+
+A green dot means the service answered, and a red one means it didn't.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| [`settings.yaml`](../homepage/config/settings.yaml) | Theme and layout |
+| [`widgets.yaml`](../homepage/config/widgets.yaml) | Top bar |
+| [`services.yaml`](../homepage/config/services.yaml) | Home Lab and Network cards |
+| [`bookmarks.yaml`](../homepage/config/bookmarks.yaml) | Links |
+| [`custom.css`](../homepage/config/custom.css) | Background |
+| [`setup.sh`](../homepage/setup.sh) | Runs on the Proxmox host |
+| [`inside.sh`](../homepage/inside.sh) | Runs inside the Homepage container |
+
+There are no real passwords in these files. Words like `@@PVE_SECRET@@` are placeholders that the script fills in on the server.
+
+## Installing the customization
+
+Copy the `homepage` folder to the Proxmox host, then run:
+
+```bash
+bash setup.sh
+```
+
+The script:
+
+1. Finds the Homepage container by its IP address.
+2. Creates a read-only Proxmox account and API key.
+3. Asks for the AdGuard login and checks that it works.
+4. Backs up the old settings and installs the new ones.
+5. Checks that the page loads. If it doesn't, it puts the old settings back.
+
+To undo the last install:
+
+```bash
+bash setup.sh restore
+```
+
+The IP addresses in the script and config are from my network, so they need changing anywhere else.
+
+## Testing
+
+**Before installing,** against a fake Proxmox on a PC:
+
+| Test | Expected | Result |
+|---|---|---|
+| First install | New page installed | Passed |
+| Wrong AdGuard password | Asks again | Passed |
+| Password with special characters | Saved correctly | Passed |
+| Second run | Uses the saved logins | Passed |
+| Broken config | Old page comes back | Passed |
+| No AdGuard login | Installs without the numbers | Passed |
+| Manual restore | Old page comes back | Passed |
+
+**On the real server,** after installing:
+
+| Check | Result |
+|---|---|
+| Homepage's own config check | No errors |
+| Proxmox card | Live data, 2 of 2 containers running |
+| AdGuard card | Live data, 495 of 4,046 queries blocked (about 12%) |
+| Proxmox, AdGuard and router status | All answered |
+
+The undo and the automatic rollback were only tested on the fake setup.
+
+## Security and limits
+
+- **The Proxmox account can only look.** It has the `PVEAuditor` role, no password, and an API key with its own separate permissions.
+- **The AdGuard login is the full one.** The Homepage widget uses the same login as the AdGuard web page, so the saved password could change settings.
+- **Logins are stored as plain text on the server.** The script limits those files to their owner, but anyone with root access can read them.
+- **Logins don't show up in the page's service list.** I checked what Homepage sends to the browser there, and the usernames and passwords weren't in it.
+- **The dashboard has no login of its own.** Anyone on my home network can open it and see the status and links. It isn't reachable from the internet, and adding a login is on my list.
+- **It runs on the server it watches.** If the server is off, the dashboard is off too.

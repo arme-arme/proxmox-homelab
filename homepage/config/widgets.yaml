@@ -1,0 +1,32 @@
+---
+- resources:
+    label: EliteBook
+    cpu: true
+    memory: true
+    cputemp: true
+    tempmin: 20
+    tempmax: 80
+    uptime: true
+    units: metric
+    refresh: 5000
+
+- search:
+    provider: google
+    target: _blank
+
+- openmeteo:
+    label: My city   # set your own city and coordinates
+    latitude: 0.0
+    longitude: 0.0
+    units: metric
+    cache: 15
+    format:
+      maximumFractionDigits: 0
+
+- datetime:
+    text_size: xl
+    locale: en-GB
+    format:
+      dateStyle: medium
+      timeStyle: short
+      hourCycle: h23

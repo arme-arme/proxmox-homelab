@@ -12,8 +12,10 @@ flowchart LR
     Router --- PC[Main PC]
     Router --- PVE[EliteBook: Proxmox VE]
     PVE --- AGH[Container: AdGuard Home]
+    PVE --- HP[Container: Homepage]
     Phone[Phone] -. Tailscale VPN .- PVE
     PC -. DNS queries .-> AGH
+    HP -. live numbers .-> AGH
 ```
 
 | Part | What it does | Details |
@@ -22,8 +24,11 @@ flowchart LR
 | Tailscale | Reaches the server from outside without opening router ports | [Remote access](docs/03-tailscale.md) |
 | AdGuard Home | Filters DNS to block ads and trackers | [DNS filtering](docs/04-adguard-home.md) |
 | Temperature alerts | Warns my phone if the server gets too hot | [Alerts](docs/05-temperature-alerts.md) |
+| Homepage | One start page with live status and links | [Dashboard](docs/06-homepage-dashboard.md) |
 
-**Hardware:** HP EliteBook 2560p, Intel Core i5-2410M, 8 GB RAM. It runs with the lid closed, at 25–43 °C when mostly idle.
+**Hardware:** HP EliteBook 2560p, Intel Core i5-2410M, 8 GB RAM. It runs with the lid closed, at 25–46 °C when mostly idle.
+
+![Dashboard with Proxmox and AdGuard status, network links and bookmarks](docs/images/homepage.jpg)
 
 ## Start here: the incident report
 
@@ -40,6 +45,7 @@ It covers the evidence, the wrong conclusion along the way, the packet capture t
 | No port forwarding to the server | The Proxmox login page shouldn't be reachable from the internet |
 | Tailscale for remote access | Only devices signed in to my private network can connect |
 | AdGuard in its own container | A problem there is kept apart from the Proxmox host, and it can be restored on its own |
+| Read-only Proxmox account for the dashboard | If its key leaks, it can look at the server but not change it |
 | Unneeded package sources disabled, updates from official sources | The server gets security updates without a paid subscription |
 | Private details left out of this repo | MAC addresses, Tailscale addresses, accounts and router details are removed |
 
@@ -52,6 +58,7 @@ It covers the evidence, the wrong conclusion along the way, the packet capture t
 - Linux containers (LXC)
 - VPN-based remote access
 - Scheduled jobs with systemd timers, and basic monitoring
+- API access with a read-only role
 
 ## Next steps
 
@@ -60,6 +67,7 @@ It covers the evidence, the wrong conclusion along the way, the packet capture t
 - [ ] Use AdGuard on my phone, at home and away
 - [ ] Turn on two-factor login for Proxmox
 - [ ] Learn the Proxmox firewall and write rules for it
+- [ ] Put a login on the dashboard
 - [ ] Get a warning if the server goes offline
 - [ ] Collect logs in one place and set up security alerts
 
@@ -67,8 +75,8 @@ It covers the evidence, the wrong conclusion along the way, the packet capture t
 
 I built this together with an AI assistant (Claude Code).
 
-**I did the hands-on parts:** installing Proxmox, running the commands on the server, setting up the router, the AdGuard container and my phone, restarting the router to fix the incident, and confirming that things worked.
+**I did the hands-on parts:** installing Proxmox, running the commands on the server, setting up the router, the AdGuard container, Homepage and my phone, restarting the router to fix the incident, and confirming that things worked.
 
-**The assistant did the main testing and the documentation:** it investigated the network fault, ran most of the tests and the packet capture analysis, wrote the temperature alert script and the commands, and wrote these pages. Where a page says "I tested", the assistant usually ran the test.
+**The assistant did the main testing and the documentation:** it investigated the network fault, ran most of the tests and the packet capture analysis, wrote the temperature alert script and the commands, made the dashboard theme, customization and setup script, and wrote these pages. Where a page says "I tested", the assistant usually ran the test.
 
 I'm using this project to learn how each part works.

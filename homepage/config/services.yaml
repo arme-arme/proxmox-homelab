@@ -1,0 +1,43 @@
+---
+- Home Lab:
+    - Proxmox:
+        icon: proxmox.png
+        href: https://192.168.0.19:8006
+        description: The server itself
+        siteMonitor: https://192.168.0.19:8006
+        widget:
+          type: proxmox
+          url: https://192.168.0.19:8006
+          username: homepage@pve!dashboard
+          password: '@@PVE_SECRET@@'
+          node: '@@PVE_NODE@@'
+
+    - AdGuard Home:
+        icon: adguard-home.png
+        href: http://192.168.0.131
+        description: Blocks ads and trackers
+        siteMonitor: http://192.168.0.131
+        # ADGUARD-WIDGET-BEGIN
+        widget:
+          type: adguard
+          url: http://192.168.0.131
+          username: '@@ADGUARD_USER@@'
+          password: '@@ADGUARD_PASS@@'
+        # ADGUARD-WIDGET-END
+
+- Network:
+    - Router:
+        icon: router.png
+        href: http://192.168.0.1
+        description: Wi-Fi and address reservations
+        siteMonitor: http://192.168.0.1
+
+    - Tailscale:
+        icon: tailscale.png
+        href: https://login.tailscale.com/admin/machines
+        description: Reach home from anywhere
+
+    - Temperature alerts:
+        icon: ntfy.png
+        href: https://ntfy.sh/app
+        description: Phone warning at 80 °C
