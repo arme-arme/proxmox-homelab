@@ -49,8 +49,6 @@
               format: float
               suffix: Mbps
 
-    # SSD-CARDS
-
     - Storage:
         icon: mdi-database
         description: How full the server is
@@ -68,6 +66,8 @@
             scale: 100
             format: percent
             suffix: used
+
+    # DISK-CARDS
 
 - Network:
     - Router:

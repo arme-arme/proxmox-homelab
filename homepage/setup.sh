@@ -21,6 +21,7 @@ command -v pct >/dev/null || die "run this on the Proxmox host (pve)."
 
 if [ "${1:-}" = no-alerts ]; then
   systemctl disable --now homelab-watch
+  for id in main external; do systemctl disable -q --now "homelab-disk@$id" 2>/dev/null || true; done
   echo "Service checks are off. Run setup.sh again to turn them back on."
   exit 0
 fi
@@ -98,7 +99,26 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 mkdir "$TMP/config"
 NODE=$(hostname -s)
-pvesh get "/nodes/$NODE/disks/list" --output-format json > "$TMP/disks.json"
+# The disks: the one Proxmox runs from, and the external one if the file server was set up
+MAIN=$(lsblk -nsrpo NAME,TYPE "$(findmnt -no SOURCE /)" | awk '$2=="disk" && !d {d=$1} END {print d}' || true)
+MAIN_LINK=""
+for link in /dev/disk/by-id/ata-* /dev/disk/by-id/nvme-* /dev/disk/by-id/*; do
+  if [ -n "$MAIN" ] && [ "$(readlink -f "$link")" = "$MAIN" ]; then MAIN_LINK=$link; break; fi
+done
+EXTERNAL=$(awk '$1 ~ /^UUID=/ && $2=="/mnt/external" {sub("UUID=","",$1); print $1; exit}' /etc/fstab)
+size() { lsblk -bdno SIZE "$1" 2>/dev/null | awk '{printf "%d GB", $1/1e9 + 0.5}' || true; }
+python3 - "$MAIN_LINK" "$(size "$MAIN")" "$EXTERNAL" "$(size "/dev/disk/by-uuid/$EXTERNAL")" > "$TMP/disks.json" <<'PY'
+import json, sys
+link, size, uuid, external_size = sys.argv[1:]
+disks = []
+if link:
+    disks.append({"id": "main", "name": "Main SSD", "about": "Inside the laptop, %s. Proxmox runs from it" % size,
+                  "link": link, "mount": "/", "test": "/var/tmp"})
+if uuid:
+    disks.append({"id": "external", "name": "External SSD", "about": "On USB, %s. Network drive and backups" % (external_size or "not connected"),
+                  "link": "/dev/disk/by-uuid/" + uuid, "mount": "/mnt/external", "test": "/mnt/external"})
+json.dump(disks, sys.stdout, indent=2)
+PY
 pvesh get /cluster/resources --type vm --output-format json > "$TMP/guests.json"
 pct exec "$CT" -- docker ps -a --format '{{.Names}}' </dev/null > "$TMP/containers" || true
 MC_ID=$({ pct list || true; } | awk 'NR>1 && $NF=="minecraft" {id=$1} END {print id}')
@@ -116,14 +136,7 @@ python3 - "$TMP" "$MC_ID" "$MC_IP" <<'PY'
 import json, os, subprocess, sys
 tmp = sys.argv[1]
 node = subprocess.run(["hostname", "-s"], capture_output=True, text=True).stdout.strip()
-disks = []
-for d in json.load(open(tmp + "/disks.json")):
-    out = subprocess.run(["pvesh", "get", "/nodes/%s/disks/smart" % node, "--disk", d["devpath"],
-                          "--output-format", "json"], capture_output=True, text=True).stdout
-    smart = json.loads(out) if out.strip() else {}
-    if smart.get("health", "UNKNOWN") != "UNKNOWN":  # skips USB sticks and the like
-        disks.append({"path": d["devpath"], "size": int(d["size"]), "type": d.get("type"),
-                      "attributes": smart.get("attributes") or []})
+disks = [{k: d[k] for k in ("id", "name", "about")} for d in json.load(open(tmp + "/disks.json"))]
 guests = json.load(open(tmp + "/guests.json"))
 containers = open(tmp + "/containers").read().split()
 found = {"node": node, "disks": disks, "guests": guests, "containers": containers}
@@ -145,6 +158,9 @@ cfg, found = (json.load(open(p)) for p in sys.argv[1:3])
 for c in cfg["checks"]:
     if c["type"] == "docker":
         c["containers"] = found["containers"]
+for d in found["disks"]:
+    cfg["checks"].append({"id": "disk-" + d["id"], "name": d["name"], "type": "disk", "bad": "Disk problem: ", "good": "Disk is OK again: ",
+                          "target": "/run/homelab-disk/%s.json" % d["id"], "note": "Details are on the dashboard."})
 if found.get("minecraft"):
     cfg["minecraft"] = "http://%s:9106/stats.json" % found["minecraft"]["ip"]
 if not found["containers"]:
@@ -152,6 +168,9 @@ if not found["containers"]:
 json.dump(cfg, sys.stdout, indent=2)
 PY
 install -m 755 "$HERE/watch/homelab-watch" /usr/local/bin/homelab-watch
+install -m 755 "$HERE/watch/homelab-disk" /usr/local/bin/homelab-disk
+install -m 644 "$HERE/watch/homelab-disk@.service" /etc/systemd/system/homelab-disk@.service
+install -m 600 "$TMP/disks.json" /etc/homelab-disks.json
 mkdir -p /usr/local/share/homelab-watch
 chmod 755 /usr/local/share/homelab-watch
 install -m 644 "$HERE/watch/console.html" /usr/local/share/homelab-watch/console.html
@@ -160,6 +179,11 @@ install -m 644 "$HERE/watch/homelab-watch.service" /etc/systemd/system/homelab-w
 mkdir -p /etc/systemd/system/temp-alert.service.d
 install -m 644 "$HERE/watch/temp-alert-heartbeat.conf" /etc/systemd/system/temp-alert.service.d/heartbeat.conf
 systemctl daemon-reload
+DISKS=$(python3 -c 'import json; print(*[d["id"] for d in json.load(open("/etc/homelab-disks.json"))])')
+for id in $DISKS; do
+  systemctl enable -q "homelab-disk@$id"
+  systemctl restart "homelab-disk@$id"
+done
 systemctl start temp-alert.service || echo "    WARNING: the temperature check itself failed"
 systemctl enable -q homelab-watch
 systemctl restart homelab-watch
@@ -214,5 +238,31 @@ curl -s -m 5 "$WATCH/status.json" | python3 -c '
 import json, sys
 for c in json.load(sys.stdin)["checks"]:
     print("    %-20s %s" % (c["name"], c["state"]))'
+if [ -n "$DISKS" ]; then
+  echo
+  echo "Disks (the first speed test takes about half a minute):"
+  for _ in $(seq 40); do
+    waiting=""
+    for id in $DISKS; do grep -q "speed, tested\|Not working\|Don't use" "/run/homelab-disk/$id.json" 2>/dev/null || waiting=1; done
+    [ -n "$waiting" ] || break
+    sleep 3
+  done
+  python3 - $DISKS <<'PY' || true
+import json, sys
+for d in sys.argv[1:]:
+    try:
+        r = json.load(open("/run/homelab-disk/%s.json" % d))
+    except (OSError, ValueError):
+        print("    %s: no result yet. See: journalctl -u homelab-disk@%s" % (d, d)); continue
+    print("    %s: %s" % (d, r["state"]))
+    for row in r["details"]:
+        print("        %-32s %s" % (row["name"], row["note"]))
+    try:
+        raw = json.load(open("/var/lib/homelab-disk/%s.json" % d)).get("raw") or []
+    except (OSError, ValueError):
+        raw = []
+    print("        everything it reports: " + "; ".join("%s %s=%s (%s)" % tuple(v) for v in raw))
+PY
+fi
 echo
 echo "DONE. Open $HOMEPAGE and press Ctrl+F5."

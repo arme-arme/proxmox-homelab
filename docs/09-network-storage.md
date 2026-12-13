@@ -12,7 +12,7 @@ I had an old 128 GB SSD lying around. I wanted to connect it to the server and u
 |---|---|
 | Connected the SSD and tried two adapters, a hub and my main PC | Read the system log and found out that the connection kept dropping |
 | Confirmed the erase, ran the setup and chose the password | Wrote the setup script, its safety checks and the connection test |
-| Connected the drive in Windows | Found the wrong saved login, tested the drive and wrote this page |
+| Connected the drive in Windows, and later swapped in a third adapter | Found the wrong saved login, tested the drive and wrote this page |
 
 ## How it works
 
@@ -29,7 +29,7 @@ flowchart LR
 | Access | One user with a password, home network only, SMB 3 or newer | No guests and no old, insecure versions |
 | File system | ext4, connected by its ID | The disk's name can change after a restart, its ID doesn't |
 | SSD missing at startup | Proxmox starts anyway | One USB plug must not stop the whole server |
-| Second folder on the SSD | Prepared for Proxmox backups | Not used yet |
+| Second folder on the SSD | Proxmox backups | [Minecraft is backed up there](12-backups.md) every 3 hours |
 
 ## Erasing the right disk
 

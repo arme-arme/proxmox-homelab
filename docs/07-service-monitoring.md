@@ -26,6 +26,7 @@ A small Python service called [`homelab-watch`](../homepage/watch/homelab-watch)
 | Homepage | Its health page answers |
 | Docker containers | Every container is running and not unhealthy |
 | Tailscale | The server is connected to my private network |
+| Main SSD, external SSD | Their [health check](11-disk-health.md) says they can be used |
 | Temperature alerts | The [temperature check](05-temperature-alerts.md) ran in the last 4 minutes, and ntfy answers |
 
 ## Avoiding useless alerts
@@ -41,7 +42,8 @@ A small Python service called [`homelab-watch`](../homepage/watch/homelab-watch)
 
 | Card | Where the data comes from |
 |---|---|
-| SSD health and storage | Proxmox, through the read-only API key |
+| Both SSDs | Their own [health check](11-disk-health.md) |
+| Storage | Proxmox, through the read-only API key |
 | VMs and LXCs | Proxmox, through the same key |
 | Docker | Homepage's own Docker support |
 | Internet and traffic | `homelab-watch` |
@@ -71,8 +73,8 @@ python3 homepage/tests/test_watch.py
 
 | Check | Result |
 |---|---|
-| All eight service checks | Working |
-| SSD, storage, internet, LXC and Docker cards | Live data |
+| All ten service checks | Working |
+| Disk, storage, internet, LXC and Docker cards | Live data |
 | Test message | Arrived on my phone |
 | Offline message | Arrived on my phone, through the false alarm above |
 | Request from a device that isn't on the list | Refused |
@@ -85,7 +87,7 @@ I haven't switched off a real service to test it yet, so a real "Offline" follow
 - **Only the server and Homepage can read its results.** Other addresses get an error. The one exception is the empty [Minecraft terminal](08-minecraft-server.md) page, which holds no data and is open to the home network.
 - **The ntfy topic works like a password,** so it stays on the server and isn't shown here.
 - **It can't report its own server being off.** That needs a check from another device.
-- **The SSD is old.** It passes its own health test but has logged errors it couldn't correct, so I watch whether that number grows and shouldn't rely on it for my only backup.
+- **The main SSD is old.** It has logged errors it couldn't correct, so its [health card](11-disk-health.md) watches whether that number grows.
 
 To turn the checks and notifications off:
 

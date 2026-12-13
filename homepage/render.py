@@ -1,44 +1,52 @@
 #!/usr/bin/python3
 """Fills in the config templates.  Usage: render.py CONFIG_DIR OUT_DIR < facts.json
-Adds one card per SSD, VM, LXC and Docker container found on the server."""
+Adds one card per disk, VM, LXC and Docker container found on the server."""
 import json
 import os
 import re
 import sys
 
 PVE = "https://192.168.0.19:8006"
-# SMART number: (label, which value to show, unit)
-SSD_VALUES = {"232": ("Spare", "normalized", "%"), "187": ("Errors", "raw", None), "9": ("Hours on", "raw", None)}
+WATCH = "http://192.168.0.19:9105"
 
 
 def q(value):
     return json.dumps(str(value), ensure_ascii=False)  # a JSON string is also valid YAML
 
 
-def ssd_cards(f):
+def disk_cards(f):
     lines = []
     for d in f["disks"]:
-        label = "SSD" if d["type"] == "ssd" else "Disk"
-        lines += ["- %s:" % q(label if len(f["disks"]) == 1 else "%s %s" % (label, d["path"])),
+        url = "%s/disk/%s.json" % (WATCH, d["id"])
+        lines += ["- %s:" % q(d["name"]),
                   "    icon: mdi-harddisk",
-                  "    description: " + q("%s, %d GB" % (d["path"], round(d["size"] / 1e9))),
-                  "    widget:",
-                  "      type: customapi",
-                  "      url: " + q("%s/api2/json/nodes/%s/disks/smart?disk=%s" % (PVE, f["node"], d["path"])),
-                  "      headers:",
-                  "        Authorization: " + q("PVEAPIToken=homepage@pve!dashboard=" + f["secret"]),
-                  "      refreshInterval: 600000",
-                  "      mappings:",
-                  "        - field: data.health",
-                  "          label: Health"]
-        ids = [str(a.get("id", "")).strip() for a in d["attributes"]]
-        for number, (text, which, unit) in SSD_VALUES.items():
-            if number in ids:
-                lines += ["        - field: data.attributes.%d.%s" % (ids.index(number), which),
-                          "          label: " + text, "          format: number"]
-                if unit:
-                    lines.append("          suffix: " + q(unit))
-        lines.append("")
+                  "    description: " + q(d["about"]),
+                  "    siteMonitor: " + q("%s/check/disk-%s" % (WATCH, d["id"])),
+                  "    widgets:",
+                  "      - type: customapi",
+                  "        url: " + q(url),
+                  "        refreshInterval: 5000",
+                  "        mappings:",
+                  "          - field: state",
+                  "            label: State",
+                  "          - field: temp",
+                  "            label: Temperature",
+                  "          - field: reading",
+                  "            label: Reading now",
+                  "            format: float",
+                  "            suffix: MB/s",
+                  "          - field: writing",
+                  "            label: Writing now",
+                  "            format: float",
+                  "            suffix: MB/s",
+                  "      - type: customapi",
+                  "        url: " + q(url),
+                  "        refreshInterval: 30000",
+                  "        display: dynamic-list",
+                  "        mappings:",
+                  "          items: details",
+                  "          name: name",
+                  "          label: note", ""]
     return lines
 
 
@@ -94,7 +102,7 @@ def main():
                 start = text.index("        # ADGUARD-WIDGET-BEGIN")
                 end = text.index("ADGUARD-WIDGET-END\n") + len("ADGUARD-WIDGET-END\n")
                 text = text[:start] + text[end:]
-            for mark, cards in (("SSD-CARDS", ssd_cards), ("GUEST-CARDS", guest_cards), ("DOCKER-CARDS", docker_cards)):
+            for mark, cards in (("DISK-CARDS", disk_cards), ("GUEST-CARDS", guest_cards), ("DOCKER-CARDS", docker_cards)):
                 text = put_cards(text, mark, cards(f))
         text = minecraft(text, f.get("minecraft"))
         for key, value in (("PVE_NODE", f["node"]), ("ADGUARD_USER", f["adguard_user"]),

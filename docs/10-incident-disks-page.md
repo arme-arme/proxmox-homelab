@@ -21,9 +21,9 @@ Minecraft, AdGuard and the dashboard itself kept running the whole time.
 
 | Me | AI assistant (Claude Code) |
 |---|---|
-| Noticed the fault and described both symptoms | Narrowed it down from my PC and read the server's logs |
+| Noticed the fault, described both symptoms and linked them to the newly connected SSD | Narrowed it down from my PC and read the server's logs |
 | Ran the check and the repair on the server | Wrote the check, the repair script and this page |
-| Suggested changing the adapter, and swapped it | Adapted the repair to work with any adapter and checked the result |
+| Suggested replacing the adapter, and swapped it | Adapted the repair to work with any adapter and checked the result |
 
 ## Investigation
 
@@ -107,8 +107,9 @@ The SSD now uses an adapter with a JMicron JMS578 chip (`152d:0578`).
 | Loading the disk list three times | 2 to 3 seconds each |
 | Writing 500 MB and reading it back | Identical, no USB errors |
 | The dashboard cards that had failed | All work, in under 0.2 seconds |
+| First Minecraft backup through the new adapter | Saved, about 0.7 GB |
 
-**Not tested yet:** a complete backup through the new adapter, and how it holds up over weeks.
+**Not tested yet:** how the adapter holds up over weeks. Both disks now have their own [health card and alerts](11-disk-health.md).
 
 ## What I learned
 

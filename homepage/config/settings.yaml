@@ -23,7 +23,7 @@ layout:
   Health:
     icon: mdi-heart-pulse
     style: row
-    columns: 3
+    columns: 2
   VMs and LXCs:
     icon: mdi-cube-outline
     style: row

@@ -141,7 +141,28 @@ def check_heartbeat(c):
     return status == 200, None, "the notification service does not answer"
 
 
-CHECKS = {"http": check_http, "tcp": check_tcp, "dns": check_dns, "docker": check_docker,
+def disk(path, max_age=240):
+    """What homelab-disk found out about one disk. No fresh news means that the disk doesn't answer any more."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+        if time.time() - d["at"] < max_age:
+            return d
+    except (OSError, ValueError, KeyError):
+        d = {}
+    if uptime() < 300:
+        state, reason = "Checking", "The server just started"
+    else:
+        state, reason = "Not working", "The disk, or the program that checks it, stopped answering"
+    return {"state": state, "reason": reason, "temp": None, "dev": d.get("dev"), "details": [{"name": "Why", "note": reason}]}
+
+
+def check_disk(c):
+    d = disk(c["target"])
+    return d["state"] not in ("Don't use", "Not working"), None, "%s: %s" % (d["state"], d["reason"][0].lower() + d["reason"][1:])
+
+
+CHECKS = {"disk": check_disk, "http": check_http, "tcp": check_tcp, "dns": check_dns, "docker": check_docker,
           "tailscale": check_tailscale, "heartbeat": check_heartbeat}
 
 
@@ -222,24 +243,25 @@ class Watcher:
             if not s["down"] and s["fails"] >= self.cfg["down_after"]:
                 s["down"] = True
                 at = time.strftime("%H:%M", time.localtime(s["since"]))
-                self.outbox.append({"id": c["id"], "title": "Offline: " + c["name"], "priority": "high",
+                self.outbox.append({"id": c["id"], "bad": True, "title": c.get("bad", "Offline: ") + c["name"], "priority": "high",
                                     "text": "Since %s: %s. %s" % (at, s["detail"], c["note"])})
         self.flush()
 
     def back(self, c, s, now):
-        text = "It was offline for %s." % how_long(now - s["since"])
+        was = "The problem lasted" if c["type"] == "disk" else "It was offline for"
+        text = "%s %s." % (was, how_long(now - s["since"]))
         unsent = [m for m in self.outbox if m["id"] == c["id"]]
         if unsent:  # the phone never heard about it, so one message is enough
             self.outbox = [m for m in self.outbox if m["id"] != c["id"]]
             at = time.strftime("%H:%M", time.localtime(s["since"]))
-            text = "It was offline for %s, from %s." % (how_long(now - s["since"]), at)
-        self.outbox.append({"id": c["id"], "title": "Back online: " + c["name"], "priority": "default", "text": text})
+            text = "%s %s, from %s." % (was, how_long(now - s["since"]), at)
+        self.outbox.append({"id": c["id"], "title": c.get("good", "Back online: ") + c["name"], "priority": "default", "text": text})
 
     def flush(self):
         waiting, failed = [], False
         for m in self.outbox[-30:]:
             # An unsent "Offline" whose service just answered: wait, it may become one "Back online".
-            recovering = m["title"].startswith("Offline") and self.state[m["id"]]["ok"]
+            recovering = m.get("bad") and self.state[m["id"]]["ok"]
             if failed or recovering:
                 waiting.append(m)
             elif not self.sender(m["title"], m["text"], m["priority"]):
@@ -336,7 +358,43 @@ class Traffic:
             time.sleep(5)
 
 
-def make_handler(watcher, traffic):
+def read_sectors(path="/proc/diskstats"):
+    """{disk: (sectors read, sectors written)} since the start. The kernel always counts 512 bytes as one."""
+    with open(path) as f:
+        return {v[2]: (int(v[5]), int(v[9])) for v in map(str.split, f) if len(v) > 9}
+
+
+class DiskSpeed:
+    """How fast every disk is reading and writing right now, in MB per second."""
+    def __init__(self):
+        self.now, self.last = {}, None
+
+    def update(self, sectors, now):
+        if self.last and now > self.last[1]:
+            before, span = self.last[0], now - self.last[1]
+            self.now = {d: tuple(round(max(0, a - b) * 512 / span / 1e6, 1) for a, b in zip(v, before[d]))
+                        for d, v in sectors.items() if d in before}
+        self.last = (sectors, now)
+
+    def loop(self):
+        while True:
+            try:
+                self.update(read_sectors(), time.monotonic())
+            except (OSError, ValueError):
+                self.now = {}
+            time.sleep(5)
+
+
+def disk_card(path, speed):
+    d = disk(path)
+    read, write = speed.now.get(d.get("dev"), (0, 0)) if speed else (0, 0)
+    light = {"Healthy": "🟢", "Be careful": "🟡", "Don't use": "🔴", "Not working": "⚫"}.get(d["state"], "⚪")
+    return {"state": "%s %s" % (light, d["state"]), "temp": "-" if d["temp"] is None else "%d °C" % d["temp"],
+            "reading": read, "writing": write, "details": d["details"]}
+
+
+def make_handler(watcher, traffic, speed=None):
+    disks = {"/disk/%s.json" % c["id"][5:]: c["target"] for c in watcher.cfg["checks"] if c["type"] == "disk"}
     names = {c["id"]: c["name"] for c in watcher.cfg["checks"]}
 
     class Handler(BaseHTTPRequestHandler):
@@ -359,6 +417,8 @@ def make_handler(watcher, traffic):
                                for i, s in watcher.state.items()]})
             if self.path == "/minecraft.json" and watcher.cfg.get("minecraft"):
                 return self.reply(200, minecraft(watcher.cfg["minecraft"]))
+            if self.path in disks:
+                return self.reply(200, disk_card(disks[self.path], speed))
             s = watcher.state.get(self.path[7:]) if self.path.startswith("/check/") else None
             if s is None:
                 return self.reply(404, {"error": "not found"})
@@ -393,9 +453,11 @@ def main():
         cfg = json.load(f)
     watcher = Watcher(cfg, lambda title, text, priority: send(topic, title, text, priority))
     traffic = Traffic(cfg["interface"])
-    server = ThreadingHTTPServer(tuple(cfg["listen"]), make_handler(watcher, traffic))
+    speed = DiskSpeed()
+    server = ThreadingHTTPServer(tuple(cfg["listen"]), make_handler(watcher, traffic, speed))
     server.daemon_threads = True
     threading.Thread(target=traffic.loop, daemon=True).start()
+    threading.Thread(target=speed.loop, daemon=True).start()
     threading.Thread(target=server.serve_forever, daemon=True).start()
     with ThreadPoolExecutor(max_workers=len(cfg["checks"])) as pool:
         while True:

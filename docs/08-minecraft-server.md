@@ -22,7 +22,9 @@ I wanted a modded Minecraft server that:
 | Decided what the server should do and which kind of mods it should have | Picked versions that work together and wrote the installer |
 | Ran the installer, accepted the license and chose the passwords | Tested the server with all its mods on a PC first |
 | Reserved the address in the router | Wrote the statistics tool, the web terminal and the firewall rules |
-| Chose the mods, and which ones win in a conflict | Found matching versions, solved the conflicts and tested them together |
+| Chose the mods, which ones win in a conflict, and later added Ore Harvester | Found matching versions, solved the conflicts and tested them together |
+| Noticed that blocks wouldn't break, and that grass, ping and game speed were fine | Found the mod behind it and fixed it |
+| Set up automatic backups and came up with the chat warnings | Wrote the [script for the warnings](12-backups.md) |
 | Set up the playit.gg account, agent and tunnel | Found out why the first tunnel didn't work, and wrote this page |
 
 ## How it fits together
@@ -47,7 +49,7 @@ flowchart LR
 | Game version | 1.21.1 with NeoForge | The newest version that Mekanism, the main mod, supports |
 | Container | Unprivileged LXC, 3 of 4 CPU threads, 4.5 GB memory, low CPU priority | AdGuard must keep answering while people play |
 | Start | By hand in Proxmox | It only uses power and memory when somebody plays |
-| Backups | The world is saved before every start, newest 5 kept | A broken world or mod can be undone |
+| Backups | The world is saved before every start, newest 5 kept. The whole server goes to [another disk](12-backups.md) every 3 hours | A broken world, mod or disk can be undone |
 
 ## Security
 
@@ -174,10 +176,11 @@ The dashboard now tests the friends' address through the internet all the time, 
 | Terminal commands without logging in | Refused |
 | Joining through playit.gg without a Minecraft account | The server demands a signed-in account |
 | Starting a new world | Worked, and the old world was kept |
+| Breaking blocks, after the fix | Works |
 | One player with all the mods | Full speed, 8–11 ms per tick, where 50 is the limit |
 | Laptop temperature | About 69 °C during the installation, 53–56 °C with one player |
 
-**Not tested yet:** the mining fix in a game on the real server, several people playing at once, a real player who isn't on the allow list, and the rule that stops the container from reaching my home network.
+**Not tested yet:** several people playing at once, a real player who isn't on the allow list, and the rule that stops the container from reaching my home network.
 
 ## Limits
 
@@ -185,4 +188,4 @@ The dashboard now tests the friends' address through the internet all the time, 
 - **All mods have to be updated together.** A player with a different version of a game mod can't join.
 - **The terminal password isn't encrypted on its way.** It only works inside my home network, and I use a separate password for it.
 - **Friends depend on playit.gg.** If it's down, only players at home can join.
-- **The backups are on the same SSD as the world.** They help against mistakes, not against a broken disk.
+- **Restoring a backup hasn't been tested yet.**

@@ -31,6 +31,8 @@ flowchart LR
 | Service checks | Tells my phone when a service goes offline or comes back | [Monitoring](docs/07-service-monitoring.md) |
 | Minecraft server | A modded game server my friends can join, fenced off from my home network | [Game server](docs/08-minecraft-server.md) |
 | Network storage | An external SSD that shows up as a drive in Windows | [File server](docs/09-network-storage.md) |
+| Disk health | State, errors, temperature and speed of both SSDs, with phone alerts | [Disk health](docs/11-disk-health.md) |
+| Backups | Minecraft goes to a second disk every 3 hours, and players are warned first | [Backups](docs/12-backups.md) |
 
 **Hardware:** HP EliteBook 2560p, Intel Core i5-2410M, 8 GB RAM. It runs with the lid closed, at 25–46 °C when mostly idle.
 
@@ -78,12 +80,16 @@ A dashboard error that led through two Proxmox services and a stuck process to a
 - Pinning software to exact versions and checksums, and testing upgrades before installing them
 - Password storage with scrypt, and blocking password guessing
 - Tracing a hanging service to the hardware behind it, with process states and kernel logs
+- Reading SMART data and judging whether a disk can be trusted
+- Planning backups: schedule, how many to keep, and what they don't protect against
 - Disks, partitions and file systems in Linux, and sharing them with Windows through Samba
 
 ## Next steps
 
 - [ ] Confirm the DHCP reservations survive a router restart
-- [ ] Keep container and Minecraft world backups on a separate disk, and test a restore
+- [x] Keep Minecraft backups on a separate disk
+- [ ] Restore a backup as a test
+- [ ] Back up the other containers too
 - [ ] Use AdGuard on my phone, at home and away
 - [ ] Turn on two-factor login for Proxmox
 - [ ] Learn the Proxmox firewall and write rules for it
@@ -93,12 +99,18 @@ A dashboard error that led through two Proxmox services and a stuck process to a
 - [ ] Put a read-only helper between Homepage and Docker
 - [ ] Collect logs in one place and set up security alerts
 
-## How I worked
+## My part
 
-I built this together with an AI assistant (Claude Code).
+This is my home lab. I decide what gets built, I run it, and I notice when something is wrong.
 
-**I did the hands-on parts:** installing Proxmox, running the commands on the server, setting up the router, the AdGuard container, Homepage, the playit.gg tunnel and my phone, connecting the external SSD and swapping its adapter, restarting the router to fix the incident, and confirming that things worked.
+- **Planning:** I chose every project here and what it should do, such as which states a disk card needs, how often to back up and when to warn players.
+- **Hardware:** I turned the laptop into a server, wired it up, connected the external SSD and tried three USB adapters until one worked properly.
+- **Building:** I installed Proxmox, AdGuard Home and Homepage, and set up Tailscale, the router, the game tunnel and phone alerts. I ran the installations on the server and entered every password myself.
+- **Operating:** I set up the automatic backups in Proxmox, and manage the Minecraft server, its mods and its players.
+- **Troubleshooting:** I spotted most of the faults described here, described what still worked and what didn't, ran the checks and carried out the repairs. Replacing the faulty USB adapter was my suggestion.
 
-**The assistant did the main testing and the documentation:** it investigated the network fault, ran most of the tests and the packet capture analysis, wrote the temperature alert script and the commands, made the dashboard theme, customization and setup script, wrote the service checks, the Minecraft installer, the web terminal and their tests, the disk check and repair scripts, and wrote these pages. Where a page says "I tested", the assistant usually ran the test.
+## How I used AI
 
-I'm using this project to learn how each part works.
+I worked together with an AI assistant, Claude Code. It wrote the scripts, the automated tests, the dashboard theme and these pages, and did most of the detailed analysis, such as the packet captures and kernel logs. Where a page says "I tested", the assistant usually ran the test. Each newer page has a "Who did what" table.
+
+I'm using this project to learn how each part works, and to be able to explain it.

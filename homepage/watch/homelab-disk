@@ -1,0 +1,407 @@
+#!/usr/bin/python3
+"""Looks after one disk:  homelab-disk ID      (settings: /etc/homelab-disks.json)
+
+Every minute it checks the connection and the file system, every 10 minutes it asks the disk for its health and
+temperature, and once a day it measures the speed. homelab-watch shows the result on Homepage and sends the alerts.
+Every disk has its own process, so a frozen disk can't hide the others.
+"""
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import time
+
+CONFIG = "/etc/homelab-disks.json"
+RESULTS = "/run/homelab-disk"
+MEMORY = "/var/lib/homelab-disk"
+EVERY, HEALTH_EVERY = 60, 600
+DAY = 86400
+
+HEALTHY, CAREFUL, DONT_USE, NOT_WORKING = "Healthy", "Be careful", "Don't use", "Not working"
+WARM, HOT = 60, 70      # degrees. Most SSDs are made for up to 70
+MANY = 10               # this many new serious errors in a month means the disk is dying
+
+# What a disk counts. Serious = data was or could be lost. (pattern for the name, number, text, serious)
+COUNTERS = [
+    (r"Reallocated_Sector|Reallocated_Block|Retired_Block|Later_Bad_Block|Grown_(Bad|Failing)", 5, "Replaced blocks", True),
+    (r"Reallocated_Event|Reallocated_Ev", 196, "Times a block was replaced", True),
+    (r"Pending", 197, "Blocks waiting to be replaced", True),
+    (r"Offline_Uncorrectable|Uncorrectable_Sector", 198, "Unreadable blocks", True),
+    (r"Reported_Uncorrect|Uncorrectable_Error", 187, "Failed reads", True),
+    (r"Program_Fail", 181, "Failed writes", True),
+    (r"Erase_Fail", 182, "Failed erases", True),
+    (r"End-to-End", 184, "Data damaged inside the disk", True),
+    (r"CRC_Err", 199, "Cable or connection errors", False),
+    (r"Command_Timeout", 188, "Commands that took too long", False),
+]
+LIFE = r"Wearout_Indicator|Life_?Left|Lifetime_?Remain|Remaining_Life|Percent_Life|SSD_Life"
+SPARE = r"Available_Reserv|Avail.*Spare|Reserve_Block_Count"
+
+
+# ---------- reading ----------
+
+def run(*cmd, timeout=20):
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).stdout
+
+
+def read(path, default=""):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return f.read().strip()
+    except OSError:
+        return default
+
+
+def find(link, sys_root="/sys"):
+    """The disk behind a fixed name like /dev/disk/by-uuid/...  Returns its current name (sdb) or None."""
+    if not os.path.exists(link):
+        return None
+    part = os.path.realpath(os.path.join(sys_root, "class/block", os.path.basename(os.path.realpath(link))))
+    if os.path.exists(os.path.join(part, "partition")):
+        part = os.path.dirname(part)
+    return os.path.basename(part) if os.path.isdir(part) else None
+
+
+def place(dev, sys_root="/sys"):
+    """Where the disk is plugged in: (USB port, adapter, ata port)."""
+    path = os.path.realpath(os.path.join(sys_root, "block", dev))
+    usb = re.findall(r"/(\d+-[\d.]+)(?=/)", path) if "/usb" in path else []
+    ata = re.search(r"/(ata\d+)/", path)
+    adapter = None
+    if usb:
+        folder = path[:path.rindex("/" + usb[-1] + "/") + len(usb[-1]) + 1]
+        adapter = "%s:%s" % (read(folder + "/idVendor"), read(folder + "/idProduct"))
+    return (usb[-1] if usb else None), adapter, (ata[1] if ata else None)
+
+
+def mounted(where, text=None):
+    """(device, read-only) of the file system at this place, or (None, False)."""
+    found = (None, False)
+    for line in (text if text is not None else read("/proc/mounts")).splitlines():
+        v = line.split()
+        if len(v) > 3 and v[1] == where:
+            options = v[3].split(",")
+            found = (v[0], "ro" in options or "emergency_ro" in options)
+    return found
+
+
+def kernel_problems(text, dev, usb, ata, fs):
+    """Counts (failed reads/writes, connection drops) since this disk was last connected."""
+    failed = drops = 0
+    d, start = re.escape(dev), "[%s] Attached SCSI disk" % dev
+    bad = re.compile(r"I/O error, dev %s\b|EXT4-fs error \(device %s\)" % (d, re.escape(fs or dev + "1")))
+    parts = [r"\[%s\].*timing out command" % d]
+    if usb:
+        parts.append(r"usb %s: (reset |USB disconnect|device descriptor read)" % re.escape(usb))
+    if ata:
+        parts.append(r"\b%s(\.\d+)?: (exception Emask|hard resetting link|COMRESET failed|link is slow)" % ata)
+    drop = re.compile("|".join(parts))
+    for line in text.splitlines():
+        if start in line:
+            failed = drops = 0      # whatever came before belongs to another adapter or plug
+        elif bad.search(line):
+            failed += 1
+        elif drop.search(line):
+            drops += 1
+    return failed, drops
+
+
+def parse_health(data):
+    """Turns the answer of smartctl --json into what we need, or None if the disk gave no health information."""
+    table = (data.get("ata_smart_attributes") or {}).get("table") or []
+    passed = (data.get("smart_status") or {}).get("passed")
+    nvme = data.get("nvme_smart_health_information_log") or {}
+    if passed is None and not table and not nvme:
+        return None
+    h = {"passed": passed, "counters": {}, "life": None, "spare": None, "failing": [],
+         "raw": [[a.get("id"), a.get("name"), (a.get("raw") or {}).get("string"), a.get("value")] for a in table],
+         "serial": data.get("serial_number"), "model": data.get("model_name"),
+         "hours": (data.get("power_on_time") or {}).get("hours")}
+    temp = (data.get("temperature") or {}).get("current")
+    h["temp"] = temp if isinstance(temp, int) and 0 < temp < 120 else None
+    for a in table:
+        name, raw = a.get("name", ""), a.get("raw") or {}
+        unknown = name.lower().startswith("unknown")
+        if a.get("when_failed") == "now":
+            h["failing"].append(name.replace("_", " "))
+        if re.search(LIFE, name, re.I):
+            h["life"] = a.get("value")
+        elif re.search(SPARE, name, re.I):
+            h["spare"] = a.get("value")
+        for pattern, number, text, serious in COUNTERS:
+            if re.search(pattern, name, re.I) or (unknown and a.get("id") == number):
+                shown = str(raw.get("string", raw.get("value", 0)))
+                h["counters"][text] = {"value": raw.get("value", 0), "shown": shown, "serious": serious}
+                break
+    if nvme:
+        h["life"], h["spare"] = 100 - nvme.get("percentage_used", 0), nvme.get("available_spare")
+        n = nvme.get("media_errors", 0)
+        h["counters"]["Failed reads"] = {"value": n, "shown": str(n), "serious": True}
+    return h
+
+
+def ask_health(dev, usb):
+    # A disk on USB only gets the most basic questions: some adapters freeze on the others
+    extra = [] if usb else ["-l", "scttempsts"]
+    out = run("smartctl", "--json", "-i", "-H", "-A", *extra, "/dev/" + dev)
+    return parse_health(json.loads(out)) if out.strip() else None
+
+
+# ---------- judging ----------
+
+def remember(memory, health, now):
+    """Compares the error counters with last time and keeps a list of the new ones."""
+    if memory.get("serial") != health["serial"]:    # another disk: start from zero
+        memory.update(serial=health["serial"], last={}, new=[], speed=None)
+        memory["last"] = {k: c["value"] for k, c in health["counters"].items()}
+    for name, c in health["counters"].items():
+        before = memory["last"].get(name, c["value"])
+        if c["value"] != before:
+            # Some disks pack several numbers into one, then only the change itself counts
+            by = c["value"] - before if c["shown"].isdigit() and c["value"] > before else 1
+            memory["new"].append({"at": now, "name": name, "by": by, "serious": c["serious"]})
+        memory["last"][name] = c["value"]
+    memory["new"] = [n for n in memory["new"] if now - n["at"] < 30 * DAY]
+
+
+def judge(f):
+    """f = facts about the disk. Returns (state, [reasons])."""
+    if not f["connected"]:
+        return NOT_WORKING, ["It isn't connected"]
+    if not f["mounted"]:
+        return NOT_WORKING, ["Its files can't be reached, because it isn't mounted"]
+    if f["read_only"]:
+        return NOT_WORKING, ["It can't be written to any more"]
+    h, bad, careful = f["health"], [], []
+    if f["fs_errors"]:
+        bad.append("The file system has %d error(s)" % f["fs_errors"])
+    if f["failed"]:
+        (bad if f["failed"] >= 5 else careful).append("%d failed reads or writes in the last day" % f["failed"])
+    if f["drops"]:
+        (bad if f["drops"] >= 10 else careful).append("The connection dropped %d time(s) in the last day" % f["drops"])
+    if not h:
+        careful.append(f["no_health"] or "It gives no health information")
+    else:
+        if h["passed"] is False:
+            bad.append("The disk says that it is failing")
+        for name in h["failing"]:
+            bad.append("Below the maker's limit: " + name)
+        if h["temp"] is not None and h["temp"] >= WARM:
+            (bad if h["temp"] >= HOT else careful).append("Too hot" if h["temp"] >= HOT else "It is getting warm")
+        if h["life"] is not None and h["life"] <= 15:
+            (bad if h["life"] <= 5 else careful).append("Almost worn out")
+        new = sum(n["by"] for n in f["new"] if n["serious"])
+        if new:
+            (bad if new >= MANY else careful).append("%d new serious error(s) in 30 days" % new)
+        elif any(n for n in f["new"]):
+            careful.append("New connection errors in 30 days")
+        if not new and any(c["serious"] and c["value"] for c in h["counters"].values()):
+            careful.append("It has old errors, but no new ones")
+    if bad:
+        return DONT_USE, bad + careful
+    return (CAREFUL, careful) if careful else (HEALTHY, ["No problems found"])
+
+
+def number(n):
+    return "{:,}".format(n)
+
+
+def details(f):
+    """The rows below the state on Homepage."""
+    h, rows = f["health"], []
+
+    def row(name, note):
+        rows.append({"name": name, "note": str(note)})
+    for i, reason in enumerate(f["reasons"]):
+        row("Why" if i == 0 else "Also", reason)
+    if not f["connected"]:
+        return rows
+    if h:
+        t = h["temp"]
+        row("Temperature", "This disk doesn't report it" if t is None else
+            "%d °C, %s" % (t, "normal" if t < WARM else "warm" if t < HOT else "TOO HOT"))
+        if h["life"] is not None:
+            row("Life left", "%d%%" % h["life"])
+        if h["spare"] is not None:
+            row("Spare blocks left", "%d%%" % h["spare"])
+        if h["hours"] is not None:
+            row("In use for", number(h["hours"]) + " hours")
+    if f["speed"]:
+        row("Read speed, tested", "%d MB/s" % f["speed"]["read"])
+        row("Write speed, tested", "%d MB/s" % f["speed"]["write"])
+    errors = [(k, c["shown"]) for k, c in (h["counters"].items() if h else []) if c["value"]]
+    for name, shown in errors:
+        row(name, number(int(shown)) if shown.isdigit() else shown)
+    if f["failed"]:
+        row("Failed reads or writes today", f["failed"])
+    if f["drops"]:
+        row("Connection drops today", f["drops"])
+    if f["fs_errors"]:
+        row("File system errors", f["fs_errors"])
+    if h and not errors and not f["failed"] and not f["drops"] and not f["fs_errors"]:
+        row("Errors", "None")
+    if h:
+        row("New errors in 30 days", number(sum(n["by"] for n in f["new"])) if f["new"] else "None")
+    return rows
+
+
+# ---------- speed ----------
+
+def speed_test(folder, size_mb=256):
+    """Writes a file with random data and reads it back. Returns MB per second."""
+    path, chunk = os.path.join(folder, ".homelab-speedtest"), os.urandom(16 << 20)
+    count = max(1, size_mb // 16)
+    try:
+        fd = os.open(path, os.O_RDWR | os.O_CREAT | os.O_TRUNC, 0o600)
+        try:
+            start = time.monotonic()
+            for _ in range(count):
+                view = memoryview(chunk)
+                while view:
+                    view = view[os.write(fd, view):]
+            os.fsync(fd)
+            write = time.monotonic() - start
+            if hasattr(os, "posix_fadvise"):    # forget the copy in memory, so the disk itself has to answer
+                os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+            os.lseek(fd, 0, os.SEEK_SET)
+            start = time.monotonic()
+            while os.read(fd, 1 << 20):
+                pass
+            reading = time.monotonic() - start
+        finally:
+            os.close(fd)
+    finally:
+        if os.path.exists(path):
+            os.remove(path)
+    mb = count * 16 * 1.048576
+    return {"read": max(1, round(mb / max(reading, 1e-6))), "write": max(1, round(mb / max(write, 1e-6)))}
+
+
+def speed_test_due(speed, now, hour):
+    if not speed:
+        return True
+    age = now - speed["at"]
+    return age > 3 * DAY or (age > 20 * 3600 and 4 <= hour < 6)
+
+
+def backup_running():
+    return bool(run("pgrep", "-f", "^task UPID:.*:vzdump:").strip())
+
+
+# ---------- the loop ----------
+
+def save(path, data, mode=0o644):
+    with open(path + ".new", "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False)
+    os.chmod(path + ".new", mode)
+    os.replace(path + ".new", path)
+
+
+class Disk:
+    def __init__(self, cfg):
+        self.cfg = cfg
+        self.memory_path = os.path.join(MEMORY, cfg["id"] + ".json")
+        try:
+            self.memory = json.loads(read(self.memory_path, "{}"))
+        except ValueError:
+            self.memory = {}
+        self.memory.setdefault("new", [])
+        self.memory.setdefault("last", {})
+        self.health, self.asked, self.no_health = None, 0, None
+
+    def remember(self):
+        save(self.memory_path, self.memory, 0o600)
+
+    def problems(self, dev, usb, ata, fs):
+        return kernel_problems(run("journalctl", "-k", "--since=-24h", "--no-pager", "-o", "cat"), dev, usb, ata, fs)
+
+    def update_health(self, dev, usb, adapter, ata, fs, now):
+        if self.asked and now - self.asked < HEALTH_EVERY:
+            return
+        self.asked = now
+        if usb:
+            if self.memory.get("freezes") == adapter:
+                self.health, self.no_health = None, "This USB adapter freezes when asked for the health, so I don't ask"
+                return
+            # If the next question freezes everything, this note is what stops us from asking again after a restart
+            before = self.problems(dev, usb, ata, fs)[1]
+            self.memory["freezes"] = adapter
+            self.remember()
+        try:
+            self.health, self.no_health = ask_health(dev, usb), None
+        except SystemExit:              # we were told to stop, and the disk did let go of the question
+            self.memory["freezes"] = None
+            self.remember()
+            raise
+        except (OSError, ValueError, subprocess.SubprocessError):
+            self.health, self.no_health = None, "It didn't answer the question about its health"
+            return                      # on USB the note stays
+        if usb:
+            time.sleep(3)
+            if self.problems(dev, usb, ata, fs)[1] > before:
+                return
+            self.memory["freezes"] = None
+        if self.health:
+            self.memory["raw"] = self.health.pop("raw")
+            remember(self.memory, self.health, now)
+        self.remember()
+
+    def facts(self, now):
+        c = self.cfg
+        f = {"connected": False, "mounted": False, "read_only": False, "fs_errors": 0, "failed": 0, "drops": 0,
+             "health": None, "no_health": None, "new": [], "speed": None, "dev": None}
+        dev = find(c["link"])
+        if not dev:
+            self.asked = 0      # ask again as soon as it is back
+            return f
+        source, f["read_only"] = mounted(c["mount"])
+        usb, adapter, ata = place(dev)
+        fs = os.path.basename(os.path.realpath(source)) if source else None
+        # After a dropped connection the disk can come back under another name, while its files stay gone
+        f.update(dev=dev, connected=True, mounted=bool(source) and (not usb or find(source) == dev))
+        f["fs_errors"] = int(read("/sys/fs/ext4/%s/errors_count" % fs, "0") or 0)
+        self.update_health(dev, usb, adapter, ata, fs, now)
+        f["failed"], f["drops"] = self.problems(dev, usb, ata, fs)
+        f.update(health=self.health, no_health=self.no_health, new=self.memory["new"], speed=self.memory.get("speed"))
+        return f
+
+    def publish(self, f, now):
+        f["state"], f["reasons"] = judge(f)
+        temp = f["health"]["temp"] if f["health"] else None
+        save(os.path.join(RESULTS, self.cfg["id"] + ".json"), {
+            "at": now, "dev": f["dev"], "state": f["state"], "reason": f["reasons"][0], "temp": temp, "details": details(f)})
+
+    def step(self):
+        now = int(time.time())
+        f = self.facts(now)
+        self.publish(f, now)
+        if f["state"] in (HEALTHY, CAREFUL) and speed_test_due(f["speed"], now, time.localtime(now).tm_hour):
+            s = os.statvfs(self.cfg["test"])
+            if s.f_bavail * s.f_frsize > 4 << 30 and not backup_running():
+                self.memory["speed"] = {**speed_test(self.cfg["test"]), "at": now}
+                self.remember()
+                f["speed"] = self.memory["speed"]
+                self.publish(f, int(time.time()))
+
+
+def main():
+    if len(sys.argv) != 2:
+        raise SystemExit(__doc__.strip())
+    with open(CONFIG, encoding="utf-8") as f:
+        cfg = [d for d in json.load(f) if d["id"] == sys.argv[1]]
+    if not cfg:
+        raise SystemExit("no disk called %s in %s" % (sys.argv[1], CONFIG))
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    disk = Disk(cfg[0])
+    while True:
+        try:
+            disk.step()
+        except (OSError, ValueError, subprocess.SubprocessError) as e:
+            print("this round failed: %s: %s" % (type(e).__name__, e), flush=True)
+        time.sleep(EVERY)
+
+
+if __name__ == "__main__":
+    main()

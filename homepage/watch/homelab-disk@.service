@@ -1,0 +1,18 @@
+[Unit]
+Description=Health, temperature and speed of the disk "%i"
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/bin/homelab-disk %i
+Restart=always
+RestartSec=30
+# Reading a disk's health needs root. It never uses the network and can't gain more rights.
+# No private view of the file systems here: it has to see whether the real one became read-only.
+StateDirectory=homelab-disk
+RuntimeDirectory=homelab-disk
+RuntimeDirectoryPreserve=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+MemoryMax=300M
+
+[Install]
+WantedBy=multi-user.target

@@ -14,7 +14,7 @@ I had a separate address for every part of the home lab. I wanted one start page
 
 | Me | AI assistant (Claude Code) |
 |---|---|
-| Installed [Homepage](https://gethomepage.dev) in its own container on Proxmox | Made the theme, layout, widgets and links |
+| Installed [Homepage](https://gethomepage.dev) in its own container on Proxmox, and decided what it should show | Made the theme, layout, widgets and links |
 | Ran the setup script on the server and entered the logins | Wrote the setup script and tested it before I ran it |
 | Checked that the finished page works | Checked the live data and wrote this page |
 
@@ -25,7 +25,7 @@ I had a separate address for every part of the home lab. I wanted one start page
 | Top bar | Server CPU, memory, temperature and uptime, web search, weather and clock |
 | Home Lab | Proxmox (containers, CPU, memory) and AdGuard Home (queries, blocked requests) |
 | Network | Router, Tailscale and temperature alerts |
-| Health | Internet, SSD health, storage and network traffic |
+| Health | Internet and network traffic, storage, and the [state of both SSDs](11-disk-health.md) |
 | VMs and LXCs, Docker | Status, CPU and memory of each one |
 | Minecraft | Performance, players, mods, address and a command terminal, described in [Minecraft server](08-minecraft-server.md) |
 | Bookmarks | My links, cyber security learning sites and home lab manuals |
