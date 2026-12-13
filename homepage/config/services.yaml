@@ -211,7 +211,7 @@
             items: mod_list
             name: name
             label: note
-            target: https://modrinth.com/mod/{slug}
+            target: '{url}'
 
     - Terminal:
         icon: mdi-console

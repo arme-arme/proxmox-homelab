@@ -112,8 +112,9 @@ in_ct bash /root/minecraft-files/inside.sh server
 # For the mod list on Homepage, which also works while the server is off
 python3 - "$HERE/mods.lock.json" > /etc/minecraft-mods.json <<'PY'
 import json, sys
-mods = [m for m in json.load(open(sys.argv[1], encoding="utf-8"))["mods"] if not m.get("needed_by")]
-json.dump([{"name": "".join(c for c in m["name"] if ord(c) < 0x2000).strip(), "note": m.get("about") or m["version"], "slug": m["slug"]}
+mods = [m for m in json.load(open(sys.argv[1], encoding="utf-8"))["mods"] if not m.get("needed_by") and m.get("about") != "library"]
+json.dump([{"name": "".join(c for c in m["name"] if ord(c) < 0x2000).strip(), "note": m.get("about") or m["version"], 
+            "url": ("https://www.curseforge.com/minecraft/mc-mods/" if m.get("curseforge") else "https://modrinth.com/mod/") + m["slug"]}
            for m in sorted(mods, key=lambda m: m["name"].lower())], sys.stdout)
 PY
 chmod 644 /etc/minecraft-mods.json

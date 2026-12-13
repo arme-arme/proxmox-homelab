@@ -13,7 +13,7 @@ I wanted a modded Minecraft server that:
 
 ![The Minecraft section on the dashboard](images/minecraft.jpg)
 
-*The friends' address is hidden in this screenshot.*
+*The friends' address and the player's name are hidden in this screenshot.*
 
 ## Who did what
 
@@ -22,6 +22,7 @@ I wanted a modded Minecraft server that:
 | Decided what the server should do and which kind of mods it should have | Picked versions that work together and wrote the installer |
 | Ran the installer, accepted the license and chose the passwords | Tested the server with all its mods on a PC first |
 | Reserved the address in the router | Wrote the statistics tool, the web terminal and the firewall rules |
+| Chose the mods, and which ones win in a conflict | Found matching versions, solved the conflicts and tested them together |
 | Set up the playit.gg account, agent and tunnel | Found out why the first tunnel didn't work, and wrote this page |
 
 ## How it fits together
@@ -77,12 +78,38 @@ bash setup.sh add PLAYER       # let a player join
 
 The IP addresses are from my network, so they need changing anywhere else.
 
-**Players** need the same mods. They import one file, which only holds a list, and the app downloads the mods itself:
+**Players** need the same mods. They import [`homelab-curseforge.zip`](../minecraft/homelab-curseforge.zip) in the CurseForge app, which then downloads the mods itself. One mod isn't on CurseForge, so it's inside the file: [Better Mount HUD](https://modrinth.com/mod/better-mount-hud), licensed under GPL-3.0.
 
-| App | File |
+## Mods from two worlds
+
+The server started with 18 mods. Later I wanted everything from two collections:
+
+| Collection | Made for |
 |---|---|
-| CurseForge | [`homelab-curseforge.zip`](../minecraft/homelab-curseforge.zip) |
-| Modrinth | [`homelab.mrpack`](../minecraft/homelab.mrpack) |
+| My own choice of game mods, such as Applied Energistics 2 and Quark | NeoForge, Minecraft 1.21.1 |
+| 48 files that make the game faster and nicer | **Fabric**, Minecraft **1.21.11** |
+
+Fabric and NeoForge are two different systems for loading mods, and a mod for one normally doesn't run on the other. My rule was that the second collection wins if two mods don't fit together.
+
+**How they were combined**
+
+1. Every file was identified by its checksum, not by its name.
+2. For each one, a version for NeoForge and Minecraft 1.21.1 was looked up.
+3. 11 mods exist only for Fabric. They run through [Sinytra Connector](https://modrinth.com/mod/connector), only in the players' game and never on the server.
+4. Exact versions and checksums were written to [`mods.lock.json`](../minecraft/mods.lock.json), so the server and all players get the same files.
+
+**Result:** 37 mods on the server and 81 in the game. 41 of the 48 files made it in some version. Six others were helper files that nothing needed, and one didn't work.
+
+**Problems the test start found**
+
+| Problem | Cause | Solution |
+|---|---|---|
+| The game refuses to start | Continuity needs Connector, which was missing | Added Connector and its Fabric API |
+| The server refuses to start | FastSuite needs Placebo. My list took FastSuite from another site and missed that | Added Placebo |
+| Part of the loading crashes | Cape Provider looks for code that has that name only on Fabric | Left out |
+| Over 600 error lines while loading | Controlify and RRLS both want to control the first loading screen | One setting, so RRLS leaves that screen alone |
+
+None of these could be seen from the list of mods. Only starting the real server and a real game showed them.
 
 ## What went wrong: the tunnel that led nowhere
 
@@ -107,7 +134,9 @@ The dashboard now tests the friends' address through the internet all the time, 
 
 | Test | Result |
 |---|---|
-| The real server with all 18 server mods | Started without errors |
+| The real server with all 37 server mods | Started without errors |
+| Making about 1,200 pieces of new land | Full speed, no errors |
+| A real game with all 81 mods joining that server | Joined, menus and new blocks looked right |
 | Stop | World saved, clean shutdown |
 | Backup, then unpacking it | Identical to the world |
 | [12 automated tests](../minecraft/tests/test_mc.py) for the statistics and the terminal | Passed |
@@ -121,13 +150,15 @@ The dashboard now tests the friends' address through the internet all the time, 
 | Remote control and statistics ports, from my PC | Blocked |
 | Terminal commands without logging in | Refused |
 | Joining through playit.gg without a Minecraft account | The server demands a signed-in account |
-| Laptop temperature | Up to about 69 °C during the installation, 51 °C when empty |
+| One player with all the mods | Full speed, 8–11 ms per tick, where 50 is the limit |
+| Laptop temperature | About 69 °C during the installation, 53–56 °C with one player |
 
 **Not tested yet:** several people playing at once, a real player who isn't on the allow list, and the rule that stops the container from reaching my home network.
 
 ## Limits
 
-- **The laptop is from 2011.** It should be enough for a few players, not for big modpacks.
+- **The laptop is from 2011.** It runs 37 mods well with one player. How it copes with several players exploring at once is still open.
+- **All mods have to be updated together.** A player with a different version of a game mod can't join.
 - **The terminal password isn't encrypted on its way.** It only works inside my home network, and I use a separate password for it.
 - **Friends depend on playit.gg.** If it's down, only players at home can join.
 - **The backups are on the same SSD as the world.** They help against mistakes, not against a broken disk.

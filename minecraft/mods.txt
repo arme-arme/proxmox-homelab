@@ -1,20 +1,84 @@
-# One Modrinth project per line. "both" = server and every player, "server" = only the server,
-# "client" = only the players. The rest of the line is shown on Homepage. After a change run:  node lock-mods.js
+# One mod per line:  NAME  WHO  what it does (shown on Homepage)
+#   NAME  the project's name on modrinth.com, or cf:PROJECT:FILE for a file that is only on CurseForge
+#         NAME@fabric is a Fabric mod that runs through Connector (players only, never on the server)
+#   WHO   "both" = server and every player, "server" = only the server, "client" = only the players
+#   "library" instead of a description hides it there
+# After a change run:  node lock-mods.js  &&  node lock-curseforge.js  &&  python make-modpack.py
+# When two mods don't work together, the ones under "Speed and looks" win.
+
+# --- The game ---
 mekanism both Machines, energy and ore processing
 mekanism-generators both Power, from wind to fusion
 mekanism-tools both More tools and armor
 mekanism-additions both Balloons, plastic and more
+ae2 both Store and find items digitally
+cf:609977:5637783 both Discs that hold huge amounts
+cf:1074338:7727898 both Storage terminals work with JEI
+quark both Many small vanilla-style additions
+security-craft both Reinforced blocks, cameras, traps
 waystones both Teleport between places
 sophisticated-backpacks both Backpacks with upgrades
 farmers-delight both More food and cooking
+gravestone-mod both Keeps your items when you die
+cf:237307:5610814 both Wear one armor, show another
+what-are-they-up-to both See what others are doing
+cf:237749:7796187 both library
+enchantment-descriptions both Explains enchantments
 jei both Shows every recipe
 jade both Shows what you look at
 appleskin both Shows how filling food is
-clumps both Faster experience orbs
-ferrite-core both Uses less memory
-modernfix both Faster start, fewer bugs
-lithium both Faster game
-spark server Finds what causes lag
 mouse-tweaks client Easier inventory
 xaeros-minimap client Small map
+ambientsounds client Nature sounds
+
+# --- Speed and looks (the second collection) ---
+sodium client Much higher FPS
+sodium-extra client More video settings
+reeses-sodium-options client Better video settings menu
+sodium-shadowy-path-blocks client Better shadows on paths
+iris client Shaders
+immediatelyfast client Faster menus and text
+entityculling client Skips what you can't see
+moreculling client Skips hidden block sides
+better-block-entities client Faster chests and signs
+ixeris client Smoother mouse and frames
+dynamic-fps client Saves power in the background
+rrls client Faster loading screen
+lambdynamiclights client Torches light up in your hand
+continuity client Connected glass and blocks
+bettergrassify client Nicer grass sides
+entity-model-features client Custom creature models
+entitytexturefeatures client Custom creature textures
+polytone client More for resource packs
+puzzle client Settings for resource packs
+cubes-without-borders client Borderless window
+controlify client Play with a controller
+crash-assistant client Helps after a crash
+e4mc client Open your own world to friends
 xaeros-world-map client Big map
+no-chat-reports both Chat can't be reported
+lithium both Faster game
+ferrite-core both Uses less memory
+cloth-config both library
+yacl client library
+forge-config-api-port both library
+
+# From the second collection, only made for Fabric
+animatica@fabric client Animated textures
+better-mount-hud@fabric client Food and health while riding
+debugify@fabric client Fixes many small bugs
+fabrishot@fabric client Large screenshots
+fastquit@fabric client Leave a world faster
+language-reload@fabric client Change language faster
+morechathistory@fabric client Longer chat history
+optigui@fabric client Custom menus for resource packs
+paginatedadvancements@fabric client Clearer advancements
+zoomify@fabric client Zoom in
+skyboxify@fabric client Custom skies for resource packs
+
+# --- Server speed ---
+clumps both Faster experience orbs
+cf:475117:7527945 both Faster crafting
+placebo both library
+modernfix both Faster start, fewer bugs
+spark both Finds what causes lag

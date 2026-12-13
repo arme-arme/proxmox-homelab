@@ -246,6 +246,8 @@ class Console:
                 return r.command(text).strip() or "Done."
             finally:
                 r.close()
+        except TimeoutError:
+            return "The server is still busy with that."
         except (OSError, struct.error):
             return "The server isn't ready. It may still be starting."
 
@@ -354,6 +356,8 @@ def main():
             r = Rcon()
             print(r.command(" ".join(args)).strip() or "Done.")
             r.close()
+        except TimeoutError:
+            raise SystemExit("The server is still busy with that.")
         except ConnectionRefusedError:
             raise SystemExit("The Minecraft server isn't running, or is still starting.")
 

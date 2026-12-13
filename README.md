@@ -69,6 +69,7 @@ It covers the evidence, the wrong conclusion along the way, the packet capture t
 - API access with a read-only role
 - Firewall rules with nftables, for incoming and outgoing traffic
 - Publishing a service through a tunnel instead of an open router port
+- Pinning software to exact versions and checksums, and testing upgrades before installing them
 - Password storage with scrypt, and blocking password guessing
 
 ## Next steps

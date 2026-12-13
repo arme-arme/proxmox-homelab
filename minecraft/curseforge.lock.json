@@ -1,122 +1,487 @@
-[
-  {
-    "slug": "appleskin",
-    "projectID": 248787,
-    "fileID": 7854442,
-    "file": "appleskin-neoforge-mc1.21-3.0.9.jar"
-  },
-  {
-    "slug": "balm",
-    "projectID": 531761,
-    "fileID": 10032224,
-    "file": "balm-neoforge-1.21.1-21.0.68.jar"
-  },
-  {
-    "slug": "clumps",
-    "projectID": 256717,
-    "fileID": 5623731,
-    "file": "Clumps-neoforge-1.21.1-19.0.0.1.jar"
-  },
-  {
-    "slug": "farmers-delight",
-    "projectID": 398521,
-    "fileID": 8765184,
-    "file": "FarmersDelight-1.21.1-1.3.4.jar"
-  },
-  {
-    "slug": "ferrite-core",
-    "projectID": 429235,
-    "fileID": 7524151,
-    "file": "ferritecore-7.0.3-neoforge.jar"
-  },
-  {
-    "slug": "jade",
-    "projectID": 324717,
-    "fileID": 8591319,
-    "file": "Jade-1.21.1-NeoForge-15.10.6.jar"
-  },
-  {
-    "slug": "jei",
-    "projectID": 238222,
-    "fileID": 9882346,
-    "file": "jei-1.21.1-neoforge-19.76.1.484.jar"
-  },
-  {
-    "slug": "lithium",
-    "projectID": 360438,
-    "fileID": 8330365,
-    "file": "lithium-neoforge-0.15.4+mc1.21.1.jar"
-  },
-  {
-    "slug": "mekanism",
-    "projectID": 268560,
-    "fileID": 7904058,
-    "file": "Mekanism-1.21.1-10.7.19.85.jar"
-  },
-  {
-    "slug": "mekanism-additions",
-    "projectID": 345425,
-    "fileID": 7904060,
-    "file": "MekanismAdditions-1.21.1-10.7.19.85.jar"
-  },
-  {
-    "slug": "mekanism-generators",
-    "projectID": 268566,
-    "fileID": 7904061,
-    "file": "MekanismGenerators-1.21.1-10.7.19.85.jar"
-  },
-  {
-    "slug": "mekanism-tools",
-    "projectID": 268567,
-    "fileID": 7904062,
-    "file": "MekanismTools-1.21.1-10.7.19.85.jar"
-  },
-  {
-    "slug": "mezzconfig",
-    "projectID": 1689768,
-    "fileID": 10160440,
-    "file": "mezz_config-1.21.1-neoforge-0.7.3-standalone.jar"
-  },
-  {
-    "slug": "modernfix",
-    "projectID": 790626,
-    "fileID": 9861439,
-    "file": "modernfix-neoforge-5.28.0+mc1.21.1.jar"
-  },
-  {
-    "slug": "mouse-tweaks",
-    "projectID": 60089,
-    "fileID": 5637846,
-    "file": "MouseTweaks-neoforge-mc1.21-2.26.1.jar"
-  },
-  {
-    "slug": "sophisticated-backpacks",
-    "projectID": 422301,
-    "fileID": 10219337,
-    "file": "sophisticatedbackpacks-1.21.1-3.26.27.2292.jar"
-  },
-  {
-    "slug": "sophisticated-core",
-    "projectID": 618298,
-    "fileID": 10157968,
-    "file": "sophisticatedcore-1.21.1-1.5.49.2524.jar"
-  },
-  {
-    "slug": "waystones",
-    "projectID": 245755,
-    "fileID": 10031522,
-    "file": "waystones-neoforge-1.21.1-21.1.48.jar"
-  },
-  {
-    "slug": "xaeros-minimap",
-    "projectID": 263420,
-    "fileID": 9067173,
-    "file": "xaerominimap-neoforge-1.21.1-26.6.0.jar"
-  },
-  {
-    "slug": "xaeros-world-map",
-    "projectID": 317780,
-    "fileID": 9067277,
-    "file": "xaeroworldmap-neoforge-1.21.1-1.47.0.jar"
-  }
-]
+{
+  "files": [
+    {
+      "slug": "ae2",
+      "projectID": 223794,
+      "fileID": 9676922,
+      "file": "appliedenergistics2-19.2.20.jar"
+    },
+    {
+      "slug": "ae2-jei-integration",
+      "projectID": 1074338,
+      "fileID": 7727898,
+      "file": "ae2jeiintegration-1.2.1.jar"
+    },
+    {
+      "slug": "ae2-things-forge",
+      "projectID": 609977,
+      "fileID": 5637783,
+      "file": "AE2-Things-1.4.2-beta.jar"
+    },
+    {
+      "slug": "ambientsounds",
+      "projectID": 254284,
+      "fileID": 10214243,
+      "file": "AmbientSounds_NEOFORGE_v6.3.12_mc1.21.1.jar"
+    },
+    {
+      "slug": "animatica",
+      "projectID": 533006,
+      "fileID": 5426917,
+      "file": "animatica-0.6.1+1.21.jar"
+    },
+    {
+      "slug": "appleskin",
+      "projectID": 248787,
+      "fileID": 7854442,
+      "file": "appleskin-neoforge-mc1.21-3.0.9.jar"
+    },
+    {
+      "slug": "balm",
+      "projectID": 531761,
+      "fileID": 10032224,
+      "file": "balm-neoforge-1.21.1-21.0.68.jar"
+    },
+    {
+      "slug": "better-block-entities",
+      "projectID": 1434533,
+      "fileID": 8888765,
+      "file": "bbe-neoforge-1.3.4+mc1.21.1.jar"
+    },
+    {
+      "slug": "bettergrassify",
+      "projectID": 1026394,
+      "fileID": 6664104,
+      "file": "BetterGrassify-1.7.0+neoforge.1.21.1.jar"
+    },
+    {
+      "slug": "bookshelf-lib",
+      "projectID": 228525,
+      "fileID": 7606240,
+      "file": "bookshelf-neoforge-1.21.1-21.1.81.jar"
+    },
+    {
+      "slug": "cloth-config",
+      "projectID": 348521,
+      "fileID": 10271212,
+      "file": "cloth-config-15.0.166-neoforge.jar"
+    },
+    {
+      "slug": "clumps",
+      "projectID": 256717,
+      "fileID": 5623731,
+      "file": "Clumps-neoforge-1.21.1-19.0.0.1.jar"
+    },
+    {
+      "slug": "connector",
+      "projectID": 890127,
+      "fileID": 8654089,
+      "file": "connector-2.0.0-beta.17+1.21.1-full.jar"
+    },
+    {
+      "slug": "continuity",
+      "projectID": 531351,
+      "fileID": 5981335,
+      "file": "continuity-3.0.0+1.21.neoforge.jar"
+    },
+    {
+      "slug": "controlify",
+      "projectID": 835847,
+      "fileID": 8406701,
+      "file": "controlify-3.0.1+lts+1.21.1-neoforge.jar"
+    },
+    {
+      "slug": "coroutil",
+      "projectID": 237749,
+      "fileID": 7796187,
+      "file": "coroutil-neoforge-1.21.0-1.3.9.jar"
+    },
+    {
+      "slug": "cosmetic-armor-reworked",
+      "projectID": 237307,
+      "fileID": 5610814,
+      "file": "cosmeticarmorreworked-1.21.1-v1-neoforge.jar"
+    },
+    {
+      "slug": "crash-assistant",
+      "projectID": 1154099,
+      "fileID": 8636685,
+      "file": "CrashAssistant-neoforge-1.20.6-1.21.4-1.11.12.jar"
+    },
+    {
+      "slug": "creativecore",
+      "projectID": 257814,
+      "fileID": 10218629,
+      "file": "CreativeCore_NEOFORGE_v2.13.58_mc1.21.1.jar"
+    },
+    {
+      "slug": "cubes-without-borders",
+      "projectID": 975120,
+      "fileID": 9309036,
+      "file": "cwb-5.0.0+1.21.0.neoforge.jar"
+    },
+    {
+      "slug": "debugify",
+      "projectID": 596224,
+      "fileID": 8999796,
+      "file": "Debugify-1.21.1+1.1.jar"
+    },
+    {
+      "slug": "dynamic-fps",
+      "projectID": 335493,
+      "fileID": 7546938,
+      "file": "dynamic-fps-3.11.4+minecraft-1.21.0-neoforge.jar"
+    },
+    {
+      "slug": "e4mc",
+      "projectID": 849519,
+      "fileID": 9030241,
+      "file": "e4mc-neoforge-6.2.3.jar"
+    },
+    {
+      "slug": "enchantment-descriptions",
+      "projectID": 250419,
+      "fileID": 8693034,
+      "file": "enchdesc-neoforge-1.21.1-21.1.11.jar"
+    },
+    {
+      "slug": "entity-model-features",
+      "projectID": 844662,
+      "fileID": 10152426,
+      "file": "entity_model_features-3.3.16-1.21-neoforge.jar"
+    },
+    {
+      "slug": "entityculling",
+      "projectID": 448233,
+      "fileID": 10144400,
+      "file": "entityculling-neoforge-1.12.3-mc1.21.1.jar"
+    },
+    {
+      "slug": "entitytexturefeatures",
+      "projectID": 568563,
+      "fileID": 10151970,
+      "file": "entity_texture_features-7.2.9-1.21-neoforge.jar"
+    },
+    {
+      "slug": "fabric-language-kotlin",
+      "projectID": 308769,
+      "fileID": 9968262,
+      "file": "fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar"
+    },
+    {
+      "slug": "fabrishot",
+      "projectID": 404870,
+      "fileID": 5642852,
+      "file": "fabrishot-1.14.1.jar"
+    },
+    {
+      "slug": "farmers-delight",
+      "projectID": 398521,
+      "fileID": 8765184,
+      "file": "FarmersDelight-1.21.1-1.3.4.jar"
+    },
+    {
+      "slug": "fastquit",
+      "projectID": 708967,
+      "fileID": 5310199,
+      "file": "fastquit-3.0.0+1.20.6.jar"
+    },
+    {
+      "slug": "fastsuite",
+      "projectID": 475117,
+      "fileID": 7527945,
+      "file": "FastSuite-1.21.1-6.0.7.jar"
+    },
+    {
+      "slug": "ferrite-core",
+      "projectID": 429235,
+      "fileID": 7524151,
+      "file": "ferritecore-7.0.3-neoforge.jar"
+    },
+    {
+      "slug": "forge-config-api-port",
+      "projectID": 547434,
+      "fileID": 7213611,
+      "file": "ForgeConfigAPIPort-v21.1.6-1.21.1-NeoForge.jar"
+    },
+    {
+      "slug": "forgified-fabric-api",
+      "projectID": 889079,
+      "fileID": 9195559,
+      "file": "forgified-fabric-api-0.116.15+2.3.6+1.21.1.jar"
+    },
+    {
+      "slug": "gravestone-mod",
+      "projectID": 238551,
+      "fileID": 8671622,
+      "file": "gravestone-neoforge-1.21.1-1.0.40.jar"
+    },
+    {
+      "slug": "guideme",
+      "projectID": 1173950,
+      "fileID": 9366366,
+      "file": "guideme-21.1.22.jar"
+    },
+    {
+      "slug": "immediatelyfast",
+      "projectID": 686911,
+      "fileID": 9165518,
+      "file": "ImmediatelyFast-NeoForge-1.6.15+1.21.1.jar"
+    },
+    {
+      "slug": "iris",
+      "projectID": 455508,
+      "fileID": 8242804,
+      "file": "iris-neoforge-1.8.14-beta.1+mc1.21.1.jar"
+    },
+    {
+      "slug": "ixeris",
+      "projectID": 1285307,
+      "fileID": 10164832,
+      "file": "Ixeris-4.7.0+1.21.1-neoforge.jar"
+    },
+    {
+      "slug": "jade",
+      "projectID": 324717,
+      "fileID": 8591319,
+      "file": "Jade-1.21.1-NeoForge-15.10.6.jar"
+    },
+    {
+      "slug": "jei",
+      "projectID": 238222,
+      "fileID": 9882346,
+      "file": "jei-1.21.1-neoforge-19.76.1.484.jar"
+    },
+    {
+      "slug": "lambdynamiclights",
+      "projectID": 393442,
+      "fileID": 10123501,
+      "file": "lambdynamiclights-4.8.12+1.21.1.jar"
+    },
+    {
+      "slug": "language-reload",
+      "projectID": 527334,
+      "fileID": 7805852,
+      "file": "language-reload-1.7.6+1.21.1.jar"
+    },
+    {
+      "slug": "lithium",
+      "projectID": 360438,
+      "fileID": 8330365,
+      "file": "lithium-neoforge-0.15.4+mc1.21.1.jar"
+    },
+    {
+      "slug": "mekanism",
+      "projectID": 268560,
+      "fileID": 7904058,
+      "file": "Mekanism-1.21.1-10.7.19.85.jar"
+    },
+    {
+      "slug": "mekanism-additions",
+      "projectID": 345425,
+      "fileID": 7904060,
+      "file": "MekanismAdditions-1.21.1-10.7.19.85.jar"
+    },
+    {
+      "slug": "mekanism-generators",
+      "projectID": 268566,
+      "fileID": 7904061,
+      "file": "MekanismGenerators-1.21.1-10.7.19.85.jar"
+    },
+    {
+      "slug": "mekanism-tools",
+      "projectID": 268567,
+      "fileID": 7904062,
+      "file": "MekanismTools-1.21.1-10.7.19.85.jar"
+    },
+    {
+      "slug": "mezzconfig",
+      "projectID": 1689768,
+      "fileID": 10160440,
+      "file": "mezz_config-1.21.1-neoforge-0.7.3-standalone.jar"
+    },
+    {
+      "slug": "midnightlib",
+      "projectID": 488090,
+      "fileID": 9184487,
+      "file": "midnightlib-neoforge-1.10.0+1.21.1.jar"
+    },
+    {
+      "slug": "modernfix",
+      "projectID": 790626,
+      "fileID": 9861439,
+      "file": "modernfix-neoforge-5.28.0+mc1.21.1.jar"
+    },
+    {
+      "slug": "morechathistory",
+      "projectID": 518319,
+      "fileID": 5286193,
+      "file": "morechathistory-1.3.1.jar"
+    },
+    {
+      "slug": "moreculling",
+      "projectID": 630104,
+      "fileID": 9398803,
+      "file": "moreculling-neoforge-1.21.1-1.0.11.jar"
+    },
+    {
+      "slug": "mouse-tweaks",
+      "projectID": 60089,
+      "fileID": 5637846,
+      "file": "MouseTweaks-neoforge-mc1.21-2.26.1.jar"
+    },
+    {
+      "slug": "no-chat-reports",
+      "projectID": 634062,
+      "fileID": 5885735,
+      "file": "NoChatReports-NEOFORGE-1.21.1-v2.9.1.jar"
+    },
+    {
+      "slug": "optigui",
+      "projectID": 619986,
+      "fileID": 7216094,
+      "file": "optigui-2.3.0-beta.9+1.21.jar"
+    },
+    {
+      "slug": "paginatedadvancements",
+      "projectID": 618770,
+      "fileID": 5679657,
+      "file": "paginatedadvancements-2.5.1.jar"
+    },
+    {
+      "slug": "placebo",
+      "projectID": 283644,
+      "fileID": 9153039,
+      "file": "Placebo-1.21.1-9.9.4.jar"
+    },
+    {
+      "slug": "polytone",
+      "projectID": 958094,
+      "fileID": 9519538,
+      "file": "polytone-1.21-5.3.8-neoforge.jar"
+    },
+    {
+      "slug": "prickle",
+      "projectID": 1023259,
+      "fileID": 6961457,
+      "file": "prickle-neoforge-1.21.1-21.1.11.jar"
+    },
+    {
+      "slug": "puzzle",
+      "projectID": 563977,
+      "fileID": 7394090,
+      "file": "puzzle-neoforge-2.3.0+1.21.1.jar"
+    },
+    {
+      "slug": "quark",
+      "projectID": 243121,
+      "fileID": 10226256,
+      "file": "Quark-4.1-490.jar"
+    },
+    {
+      "slug": "reeses-sodium-options",
+      "projectID": 511319,
+      "fileID": 10158855,
+      "file": "reeses-sodium-options-neoforge-2.2.9+mc1.21.1.jar"
+    },
+    {
+      "slug": "rrls",
+      "projectID": 833233,
+      "fileID": 8271600,
+      "file": "rrls-5.0.11+mc1.21.1-forge.jar"
+    },
+    {
+      "slug": "security-craft",
+      "projectID": 64760,
+      "fileID": 8336498,
+      "file": "[1.21.1] SecurityCraft v1.10.2.1.jar"
+    },
+    {
+      "slug": "skyboxify",
+      "projectID": 1301799,
+      "fileID": 6875738,
+      "file": "optiboxes-1.4+mc1.21.1-9eba186.jar"
+    },
+    {
+      "slug": "sodium",
+      "projectID": 394468,
+      "fileID": 10139633,
+      "file": "sodium-neoforge-0.8.15+mc1.21.1.jar"
+    },
+    {
+      "slug": "sodium-extra",
+      "projectID": 447673,
+      "fileID": 10140836,
+      "file": "sodium-extra-neoforge-0.9.7+mc1.21.1.jar"
+    },
+    {
+      "slug": "sodium-shadowy-path-blocks",
+      "projectID": 556408,
+      "fileID": 8146231,
+      "file": "sodium-shadowy-path-blocks-neoforge-4.1.0.jar"
+    },
+    {
+      "slug": "sophisticated-backpacks",
+      "projectID": 422301,
+      "fileID": 10219337,
+      "file": "sophisticatedbackpacks-1.21.1-3.26.27.2292.jar"
+    },
+    {
+      "slug": "sophisticated-core",
+      "projectID": 618298,
+      "fileID": 10157968,
+      "file": "sophisticatedcore-1.21.1-1.5.49.2524.jar"
+    },
+    {
+      "slug": "spark",
+      "projectID": 361579,
+      "fileID": 6225208,
+      "file": "spark-1.10.124-neoforge.jar"
+    },
+    {
+      "slug": "waystones",
+      "projectID": 245755,
+      "fileID": 10031522,
+      "file": "waystones-neoforge-1.21.1-21.1.48.jar"
+    },
+    {
+      "slug": "what-are-they-up-to",
+      "projectID": 945479,
+      "fileID": 6418577,
+      "file": "watut-neoforge-1.21.0-1.2.7.jar"
+    },
+    {
+      "slug": "xaeros-minimap",
+      "projectID": 263420,
+      "fileID": 9067173,
+      "file": "xaerominimap-neoforge-1.21.1-26.6.0.jar"
+    },
+    {
+      "slug": "xaeros-world-map",
+      "projectID": 317780,
+      "fileID": 9067277,
+      "file": "xaeroworldmap-neoforge-1.21.1-1.47.0.jar"
+    },
+    {
+      "slug": "yacl",
+      "projectID": 667299,
+      "fileID": 7437845,
+      "file": "yet_another_config_lib_v3-3.8.2+1.21.1-neoforge.jar"
+    },
+    {
+      "slug": "zeta",
+      "projectID": 968868,
+      "fileID": 9804404,
+      "file": "Zeta-1.1-41.jar"
+    },
+    {
+      "slug": "zoomify",
+      "projectID": 574741,
+      "fileID": 7591960,
+      "file": "zoomify-2.15.2+1.21.1.jar"
+    }
+  ],
+  "bundled": [
+    "bettermounthud-1.2.4.jar"
+  ]
+}
