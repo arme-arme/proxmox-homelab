@@ -13,6 +13,8 @@ flowchart LR
     Router --- PVE[EliteBook: Proxmox VE]
     PVE --- AGH[Container: AdGuard Home]
     PVE --- HP[Container: Homepage]
+    PVE --- MC[Container: Minecraft]
+    Friends[Friends] -. playit.gg tunnel .-> MC
     Phone[Phone] -. Tailscale VPN .- PVE
     PC -. DNS queries .-> AGH
     HP -. live numbers .-> AGH
@@ -26,6 +28,7 @@ flowchart LR
 | Temperature alerts | Warns my phone if the server gets too hot | [Alerts](docs/05-temperature-alerts.md) |
 | Homepage | One start page with live status and links | [Dashboard](docs/06-homepage-dashboard.md) |
 | Service checks | Tells my phone when a service goes offline or comes back | [Monitoring](docs/07-service-monitoring.md) |
+| Minecraft server | A modded game server my friends can join, fenced off from my home network | [Game server](docs/08-minecraft-server.md) |
 
 **Hardware:** HP EliteBook 2560p, Intel Core i5-2410M, 8 GB RAM. It runs with the lid closed, at 25–46 °C when mostly idle.
 
@@ -47,6 +50,7 @@ It covers the evidence, the wrong conclusion along the way, the packet capture t
 | Tailscale for remote access | Only devices signed in to my private network can connect |
 | AdGuard in its own container | A problem there is kept apart from the Proxmox host, and it can be restored on its own |
 | Service checks run without admin rights | A bug in my own script can do less damage |
+| Public game server kept away from the home network | Strangers can reach it, so a break-in there must not reach my other devices |
 | Read-only Proxmox account for the dashboard | If its key leaks, it can look at the server but not change it |
 | Unneeded package sources disabled, updates from official sources | The server gets security updates without a paid subscription |
 | Private details left out of this repo | MAC addresses, Tailscale addresses, accounts and router details are removed |
@@ -63,11 +67,14 @@ It covers the evidence, the wrong conclusion along the way, the packet capture t
 - Service monitoring with alerts, and cutting down false alarms
 - Running a service with limited rights in systemd
 - API access with a read-only role
+- Firewall rules with nftables, for incoming and outgoing traffic
+- Publishing a service through a tunnel instead of an open router port
+- Password storage with scrypt, and blocking password guessing
 
 ## Next steps
 
 - [ ] Confirm the DHCP reservations survive a router restart
-- [ ] Keep container backups on a separate disk, and test a restore
+- [ ] Keep container and Minecraft world backups on a separate disk, and test a restore
 - [ ] Use AdGuard on my phone, at home and away
 - [ ] Turn on two-factor login for Proxmox
 - [ ] Learn the Proxmox firewall and write rules for it
@@ -81,8 +88,8 @@ It covers the evidence, the wrong conclusion along the way, the packet capture t
 
 I built this together with an AI assistant (Claude Code).
 
-**I did the hands-on parts:** installing Proxmox, running the commands on the server, setting up the router, the AdGuard container, Homepage and my phone, restarting the router to fix the incident, and confirming that things worked.
+**I did the hands-on parts:** installing Proxmox, running the commands on the server, setting up the router, the AdGuard container, Homepage, the playit.gg tunnel and my phone, restarting the router to fix the incident, and confirming that things worked.
 
-**The assistant did the main testing and the documentation:** it investigated the network fault, ran most of the tests and the packet capture analysis, wrote the temperature alert script and the commands, made the dashboard theme, customization and setup script, wrote the service checks and their tests, and wrote these pages. Where a page says "I tested", the assistant usually ran the test.
+**The assistant did the main testing and the documentation:** it investigated the network fault, ran most of the tests and the packet capture analysis, wrote the temperature alert script and the commands, made the dashboard theme, customization and setup script, wrote the service checks, the Minecraft installer, the web terminal and their tests, and wrote these pages. Where a page says "I tested", the assistant usually ran the test.
 
 I'm using this project to learn how each part works.

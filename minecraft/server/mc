@@ -1,0 +1,362 @@
+#!/usr/bin/python3
+"""Talks to the Minecraft server.
+
+  mc whitelist add NAME     let somebody join (any Minecraft command works)
+  mc --stats                print the performance numbers once
+  mc --serve                keep publishing them for Homepage, and run the web terminal
+  mc --set-password         set the web terminal's password (reads it from standard input)
+"""
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import socket
+import struct
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+HOME = os.environ.get("MC_HOME", "/opt/minecraft")
+ALLOW = ("127.0.0.1", "192.168.0.19")
+PORT = 9106
+EVERY = 10
+# Web terminal: home network only, and only for the page that the Proxmox host serves
+CONSOLE_PORT = 9107
+CONSOLE_FROM = "192.168.0."
+CONSOLE_PAGE = "http://192.168.0.19:9105"
+
+
+def properties():
+    with open(os.path.join(HOME, "server.properties"), encoding="utf-8") as f:
+        return dict(line.strip().split("=", 1) for line in f if "=" in line and not line.startswith("#"))
+
+
+class Rcon:
+    """Minecraft's own remote control protocol, used only inside this machine."""
+    def __init__(self):
+        p = properties()
+        self.sock = socket.create_connection(("127.0.0.1", int(p["rcon.port"])), timeout=10)
+        if self.ask(3, p["rcon.password"])[0] == -1:
+            self.close()
+            raise PermissionError("the server refused the control password")
+
+    def read(self, size):
+        data = b""
+        while len(data) < size:
+            part = self.sock.recv(size - len(data))
+            if not part:
+                raise ConnectionError("the server closed the connection")
+            data += part
+        return data
+
+    def ask(self, kind, text):
+        body = struct.pack("<ii", 7, kind) + text.encode() + b"\0\0"
+        self.sock.sendall(struct.pack("<i", len(body)) + body)
+        size = struct.unpack("<i", self.read(4))[0]
+        if not 10 <= size <= 8192:
+            raise ConnectionError("unexpected answer")
+        answer = self.read(size)
+        return struct.unpack("<i", answer[:4])[0], answer[8:-2].decode("utf-8", "replace")
+
+    def command(self, text):
+        return re.sub("\u00a7.", "", self.ask(2, text)[1])
+
+    def close(self):
+        self.sock.close()
+
+
+def parse_tps(text):
+    m = re.search(r"Overall: ([\d.]+) TPS \(([\d.]+) ms/tick\)", text)
+    return (round(float(m[1]), 1), round(float(m[2]), 1)) if m else (None, None)
+
+
+def parse_list(text):
+    m = re.search(r"There are (\d+) of a max of (\d+) players online:(.*)", text, re.S)
+    return (int(m[1]), int(m[2]), [n.strip() for n in m[3].split(",") if n.strip()]) if m else (0, 0, [])
+
+
+def rating(tick_ms):
+    """Minecraft has 50 ms for every tick. Above that, the game slows down for everybody."""
+    if tick_ms is None:
+        return "Unknown"
+    return "Smooth" if tick_ms < 35 else "Busy" if tick_ms < 50 else "Lagging"
+
+
+def folder_size(path):
+    total = 0
+    for folder, _, files in os.walk(path):
+        for name in files:
+            try:
+                total += os.stat(os.path.join(folder, name)).st_size
+            except OSError:
+                pass
+    return total
+
+
+def java_process(proc="/proc"):
+    """Memory, CPU seconds and age of the Minecraft process, from /proc."""
+    for pid in filter(str.isdigit, os.listdir(proc)):
+        try:
+            with open("%s/%s/comm" % (proc, pid)) as f:
+                if f.read().strip() != "java":
+                    continue
+            with open("%s/%s/stat" % (proc, pid)) as f:
+                v = f.read().rsplit(")", 1)[1].split()
+            tick = os.sysconf("SC_CLK_TCK")
+            # The kernel counts from when the laptop started, also inside a container
+            age = time.clock_gettime(time.CLOCK_BOOTTIME) - int(v[19]) / tick
+            return {"memory": int(v[21]) * os.sysconf("SC_PAGE_SIZE"), "cpu": (int(v[11]) + int(v[12])) / tick,
+                    "age": max(0, age)}
+        except (OSError, IndexError, ValueError):
+            continue
+    return None
+
+
+class Stats:
+    def __init__(self):
+        self.rcon, self.last_cpu, self.world, self.world_at = None, None, 0, 0
+        self.now = self.empty("Starting")
+
+    @staticmethod
+    def empty(state):
+        return {"state": state, "rating": "-", "tps": 0, "tick_ms": 0, "players": 0, "max_players": 0, "names": [],
+                "cpu": 0, "memory_gb": 0, "uptime_min": 0, "world_mb": 0, "mods": 0}
+
+    def sample(self):
+        s = self.empty("Starting")
+        try:
+            if self.rcon is None:
+                self.rcon = Rcon()
+            tps, tick = parse_tps(self.rcon.command("neoforge tps"))
+            players, limit, names = parse_list(self.rcon.command("list"))
+            s.update(state="Online", tps=tps or 0, tick_ms=tick or 0, rating=rating(tick),
+                     players=players, max_players=limit, names=names)
+        except (OSError, struct.error) as e:
+            if self.rcon:
+                self.rcon.close()
+            self.rcon = None
+            if isinstance(e, PermissionError):
+                s["state"] = "Error"
+        java = java_process() if os.path.isdir("/proc/self") else None
+        if java:
+            s["memory_gb"], s["uptime_min"] = round(java["memory"] / 1e9, 1), int(java["age"] // 60)
+            t = time.monotonic()
+            if self.last_cpu and java["cpu"] >= self.last_cpu[0]:
+                s["cpu"] = round(100 * (java["cpu"] - self.last_cpu[0]) / (t - self.last_cpu[1]) / len(os.sched_getaffinity(0)))
+            self.last_cpu = (java["cpu"], t)
+        if time.monotonic() - self.world_at > 600 or not self.world_at:
+            self.world, self.world_at = folder_size(os.path.join(HOME, "world")), time.monotonic()
+        s["world_mb"] = round(self.world / 1e6)
+        mods = os.path.join(HOME, "mods")
+        s["mods"] = sum(n.endswith(".jar") for n in os.listdir(mods)) if os.path.isdir(mods) else 0
+        self.now = s
+        return s
+
+    def loop(self):
+        while True:
+            try:
+                self.sample()
+            except Exception as e:  # keep publishing, whatever one sample does
+                self.now = self.empty("Error")
+                print("sample failed:", repr(e), flush=True)
+            time.sleep(EVERY)
+
+
+def make_handler(stats, allow=ALLOW):
+    class Handler(BaseHTTPRequestHandler):
+        timeout = 5
+        server_version, sys_version = "mc-stats", ""
+
+        def do_GET(self):
+            ok = self.client_address[0] in allow
+            found = ok and self.path == "/stats.json"
+            body = json.dumps(stats.now if found else {"error": "not found" if ok else "not allowed"}).encode()
+            self.send_response(200 if found else 404 if ok else 403)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    return Handler
+
+
+def scramble(password, salt):
+    return hashlib.scrypt(password.encode(), salt=salt, n=2 ** 14, r=8, p=1).hex()
+
+
+def password_file():
+    return os.path.join(HOME, "console.json")
+
+
+def set_password(password):
+    if len(password) < 10:
+        raise SystemExit("The password needs at least 10 characters.")
+    salt = secrets.token_bytes(16)
+    with open(os.open(password_file(), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+        json.dump({"salt": salt.hex(), "hash": scramble(password, salt)}, f)
+
+
+class Console:
+    """Password check and commands for the web terminal."""
+    HOURS, TRIES, WINDOW = 12, 5, 300
+
+    def __init__(self, clock=time.monotonic):
+        self.clock, self.tokens, self.wrong, self.lock = clock, {}, {}, threading.Lock()
+
+    def login(self, who, password):
+        """Returns (status, token or message). Five wrong tries block that device for five minutes."""
+        with self.lock:  # one at a time, so many tries at once don't help
+            now = self.clock()
+            recent = [t for t in self.wrong.get(who, []) if now - t < self.WINDOW]
+            if len(recent) >= self.TRIES:
+                return 429, "Too many wrong tries. Wait five minutes."
+            try:
+                with open(password_file()) as f:
+                    saved = json.load(f)
+            except OSError:
+                return 403, "No terminal password is set yet."
+            if not hmac.compare_digest(scramble(password[:200], bytes.fromhex(saved["salt"])), saved["hash"]):
+                self.wrong[who] = recent + [now]
+                return 401, "Wrong password."
+            self.wrong.pop(who, None)
+            self.tokens = {t: end for t, end in self.tokens.items() if end > now}
+            token = secrets.token_urlsafe(32)
+            self.tokens[token] = now + self.HOURS * 3600
+            return 200, token
+
+    def allowed(self, header):
+        return self.tokens.get((header or "").removeprefix("Bearer "), 0) > self.clock()
+
+    @staticmethod
+    def command(text):
+        text = text.strip().lstrip("/").strip()
+        if not text or len(text) > 300 or not text.isprintable():
+            return "Type one command, up to 300 characters."
+        if text.split()[0].lower() in ("stop", "minecraft:stop"):
+            return "Use Shutdown on the container in Proxmox instead. That saves the world and turns everything off."
+        try:
+            r = Rcon()
+            try:
+                return r.command(text).strip() or "Done."
+            finally:
+                r.close()
+        except (OSError, struct.error):
+            return "The server isn't ready. It may still be starting."
+
+    @staticmethod
+    def log(start):
+        """New lines of the server log. Returns (text, position for the next call)."""
+        try:
+            with open(os.path.join(HOME, "logs", "latest.log"), "rb") as f:
+                size = f.seek(0, os.SEEK_END)
+                if start < 0 or start > size:  # first call, or a new log after a restart
+                    start = max(0, size - 6000)
+                f.seek(start)
+                data = f.read(60000)
+        except OSError:
+            return "", -1
+        end = data.rfind(b"\n") + 1  # whole lines only
+        return data[:end].decode("utf-8", "replace"), start + end
+
+
+def make_console(console, prefix=CONSOLE_FROM, page=CONSOLE_PAGE):
+    class Handler(BaseHTTPRequestHandler):
+        timeout = 10
+        server_version, sys_version = "mc-console", ""
+
+        def reply(self, code, data=None):
+            body = json.dumps(data).encode() if data is not None else b""
+            self.send_response(code)
+            self.send_header("Access-Control-Allow-Origin", page)
+            self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST")
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def outsider(self):
+            if self.client_address[0].startswith(prefix):
+                return False
+            self.close_connection = True
+            self.reply(403, {"error": "Only from the home network."})
+            return True
+
+        def do_OPTIONS(self):
+            if not self.outsider():
+                self.reply(204)
+
+        def do_GET(self):
+            if self.outsider():
+                return
+            if not console.allowed(self.headers.get("Authorization")):
+                return self.reply(401, {"error": "Log in first."})
+            path, _, start = self.path.partition("?from=")
+            if path != "/log" or not re.fullmatch(r"-?\d{1,12}", start):
+                return self.reply(404, {"error": "not found"})
+            text, position = console.log(int(start))
+            self.reply(200, {"text": text, "next": position})
+
+        def do_POST(self):
+            if self.outsider():
+                return
+            try:
+                size = int(self.headers.get("Content-Length", 0))
+                if not 0 < size <= 2000:
+                    raise ValueError
+                text = json.loads(self.rfile.read(size))["text"]
+                if not isinstance(text, str):
+                    raise ValueError
+            except (ValueError, KeyError, TypeError):
+                self.close_connection = True
+                return self.reply(400, {"error": "bad request"})
+            who = self.client_address[0]
+            if self.path == "/login":
+                code, answer = console.login(who, text)
+                print("terminal login from %s: %s" % (who, "ok" if code == 200 else "refused"), flush=True)
+                return self.reply(code, {"token": answer} if code == 200 else {"error": answer})
+            if self.path != "/command":
+                return self.reply(404, {"error": "not found"})
+            if not console.allowed(self.headers.get("Authorization")):
+                return self.reply(401, {"error": "Log in first."})
+            print("terminal command from %s: %r" % (who, text), flush=True)
+            self.reply(200, {"answer": console.command(text)})
+
+        def log_message(self, *args):
+            pass
+
+    return Handler
+
+
+def main():
+    args = sys.argv[1:]
+    if not args:
+        raise SystemExit(__doc__.strip())
+    if args == ["--serve"]:
+        stats = Stats()
+        threading.Thread(target=stats.loop, daemon=True).start()
+        web = ThreadingHTTPServer(("0.0.0.0", CONSOLE_PORT), make_console(Console()))
+        threading.Thread(target=web.serve_forever, daemon=True).start()
+        ThreadingHTTPServer(("0.0.0.0", PORT), make_handler(stats)).serve_forever()
+    elif args == ["--set-password"]:
+        set_password(sys.stdin.readline().rstrip("\n"))
+    elif args == ["--stats"]:
+        print(json.dumps(Stats().sample(), indent=2))
+    else:
+        try:
+            r = Rcon()
+            print(r.command(" ".join(args)).strip() or "Done.")
+            r.close()
+        except ConnectionRefusedError:
+            raise SystemExit("The Minecraft server isn't running, or is still starting.")
+
+
+if __name__ == "__main__":
+    main()

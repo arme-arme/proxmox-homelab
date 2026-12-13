@@ -27,6 +27,7 @@ I had a separate address for every part of the home lab. I wanted one start page
 | Network | Router, Tailscale and temperature alerts |
 | Health | Internet, SSD health, storage and network traffic |
 | VMs and LXCs, Docker | Status, CPU and memory of each one |
+| Minecraft | Performance, players, mods, address and a command terminal, described in [Minecraft server](08-minecraft-server.md) |
 | Bookmarks | My links, cyber security learning sites and home lab manuals |
 
 A green dot means the service answered, and a red one means it didn't. How the checks and phone notifications work is on its own page: [Service monitoring](07-service-monitoring.md).
@@ -37,12 +38,12 @@ A green dot means the service answered, and a red one means it didn't. How the c
 |---|---|
 | [`settings.yaml`](../homepage/config/settings.yaml) | Theme and layout |
 | [`widgets.yaml`](../homepage/config/widgets.yaml) | Top bar |
-| [`services.yaml`](../homepage/config/services.yaml) | Home Lab, Health and Network cards |
+| [`services.yaml`](../homepage/config/services.yaml) | Home Lab, Health, Network and Minecraft cards |
 | [`docker.yaml`](../homepage/config/docker.yaml), [`proxmox.yaml`](../homepage/config/proxmox.yaml) | Where Homepage finds Docker and Proxmox |
 | [`bookmarks.yaml`](../homepage/config/bookmarks.yaml) | Links |
 | [`custom.css`](../homepage/config/custom.css) | Background |
 | [`setup.sh`](../homepage/setup.sh) | Runs on the Proxmox host |
-| [`render.py`](../homepage/render.py) | Makes a card for each disk, VM, LXC and Docker container |
+| [`render.py`](../homepage/render.py) | Makes a card for each disk, VM, LXC and Docker container, and leaves out the Minecraft section when there is no such server |
 | [`inside.sh`](../homepage/inside.sh) | Runs inside the Homepage container |
 
 There are no real passwords in these files. Words like `@@PVE_SECRET@@` are placeholders that the script fills in on the server.

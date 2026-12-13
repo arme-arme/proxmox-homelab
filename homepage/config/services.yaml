@@ -93,3 +93,132 @@
 
 - Docker:
     # DOCKER-CARDS
+
+# MINECRAFT-BEGIN
+- Minecraft:
+    - Server:
+        icon: minecraft.png
+        description: Click to Start or Shutdown in Proxmox
+        href: https://192.168.0.19:8006/#v1:0:=lxc%2F@@MC_ID@@
+        proxmoxNode: '@@PVE_NODE@@'
+        proxmoxVMID: @@MC_ID@@
+        proxmoxType: lxc
+        widget:
+          type: minecraft
+          url: udp://@@MC_IP@@:25565
+
+    - Game speed:
+        icon: mdi-speedometer
+        description: 20 ticks a second is full speed
+        widget:
+          type: customapi
+          url: http://192.168.0.19:9105/minecraft.json
+          refreshInterval: 10000
+          mappings:
+            - field: state
+              label: Server
+            - field: rating
+              label: Feels
+            - field: tps
+              label: Ticks/s
+              format: float
+            - field: tick_ms
+              label: Tick time
+              format: float
+              suffix: ms
+
+    - Load:
+        icon: mdi-chip
+        description: The game uses up to 3 of 4 CPU threads
+        widget:
+          type: customapi
+          url: http://192.168.0.19:9105/minecraft.json
+          refreshInterval: 10000
+          mappings:
+            - field: cpu
+              label: CPU
+              format: percent
+            - field: memory_gb
+              label: Memory
+              format: float
+              suffix: GB
+            - field: temp
+              label: Laptop
+              format: number
+              suffix: °C
+
+    - World:
+        icon: mdi-earth
+        description: Backed up at every start
+        widget:
+          type: customapi
+          url: http://192.168.0.19:9105/minecraft.json
+          refreshInterval: 10000
+          mappings:
+            - field: uptime_min
+              label: Running
+              format: number
+              suffix: min
+            - field: world_mb
+              label: World size
+              format: number
+              suffix: MB
+            - field: mods
+              label: Mods
+              format: number
+
+    - Address:
+        icon: mdi-ip-network
+        href: https://playit.gg/account/analytics/overview
+        description: Type this in Multiplayer. Click for playit.gg analytics
+        widgets:
+          - type: customapi
+            url: http://192.168.0.19:9105/minecraft.json
+            refreshInterval: 10000
+            display: dynamic-list
+            mappings:
+              items: addresses
+              name: name
+              label: note
+          # FRIENDS-BEGIN
+          # Goes out to the internet and back in through playit.gg, like a friend would
+          - type: minecraft
+            url: udp://@@MC_ADDRESS@@
+          # FRIENDS-END
+
+    - Who is playing:
+        icon: mdi-account-group
+        description: On the server right now
+        widget:
+          type: customapi
+          url: http://192.168.0.19:9105/minecraft.json
+          refreshInterval: 10000
+          display: dynamic-list
+          mappings:
+            items: online
+            name: name
+            label: note
+
+    - Mod list:
+        icon: mdi-puzzle
+        description: Every player needs the same ones
+        widget:
+          type: customapi
+          url: http://192.168.0.19:9105/minecraft.json
+          refreshInterval: 10000
+          display: dynamic-list
+          mappings:
+            items: mod_list
+            name: name
+            label: note
+            target: https://modrinth.com/mod/{slug}
+
+    - Terminal:
+        icon: mdi-console
+        description: Runs Minecraft commands, password needed
+        widget:
+          type: iframe
+          name: minecraft-terminal
+          src: http://192.168.0.19:9105/minecraft-terminal
+          classes: h-96
+# MINECRAFT-END

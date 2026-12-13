@@ -1,0 +1,17 @@
+[Unit]
+Description=Minecraft performance numbers for Homepage
+After=minecraft.service
+
+[Service]
+User=minecraft
+ExecStart=/usr/local/bin/mc --serve
+Restart=always
+RestartSec=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+MemoryMax=100M
+
+[Install]
+WantedBy=multi-user.target

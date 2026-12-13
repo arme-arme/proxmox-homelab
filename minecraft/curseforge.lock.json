@@ -1,0 +1,122 @@
+[
+  {
+    "slug": "appleskin",
+    "projectID": 248787,
+    "fileID": 7854442,
+    "file": "appleskin-neoforge-mc1.21-3.0.9.jar"
+  },
+  {
+    "slug": "balm",
+    "projectID": 531761,
+    "fileID": 10032224,
+    "file": "balm-neoforge-1.21.1-21.0.68.jar"
+  },
+  {
+    "slug": "clumps",
+    "projectID": 256717,
+    "fileID": 5623731,
+    "file": "Clumps-neoforge-1.21.1-19.0.0.1.jar"
+  },
+  {
+    "slug": "farmers-delight",
+    "projectID": 398521,
+    "fileID": 8765184,
+    "file": "FarmersDelight-1.21.1-1.3.4.jar"
+  },
+  {
+    "slug": "ferrite-core",
+    "projectID": 429235,
+    "fileID": 7524151,
+    "file": "ferritecore-7.0.3-neoforge.jar"
+  },
+  {
+    "slug": "jade",
+    "projectID": 324717,
+    "fileID": 8591319,
+    "file": "Jade-1.21.1-NeoForge-15.10.6.jar"
+  },
+  {
+    "slug": "jei",
+    "projectID": 238222,
+    "fileID": 9882346,
+    "file": "jei-1.21.1-neoforge-19.76.1.484.jar"
+  },
+  {
+    "slug": "lithium",
+    "projectID": 360438,
+    "fileID": 8330365,
+    "file": "lithium-neoforge-0.15.4+mc1.21.1.jar"
+  },
+  {
+    "slug": "mekanism",
+    "projectID": 268560,
+    "fileID": 7904058,
+    "file": "Mekanism-1.21.1-10.7.19.85.jar"
+  },
+  {
+    "slug": "mekanism-additions",
+    "projectID": 345425,
+    "fileID": 7904060,
+    "file": "MekanismAdditions-1.21.1-10.7.19.85.jar"
+  },
+  {
+    "slug": "mekanism-generators",
+    "projectID": 268566,
+    "fileID": 7904061,
+    "file": "MekanismGenerators-1.21.1-10.7.19.85.jar"
+  },
+  {
+    "slug": "mekanism-tools",
+    "projectID": 268567,
+    "fileID": 7904062,
+    "file": "MekanismTools-1.21.1-10.7.19.85.jar"
+  },
+  {
+    "slug": "mezzconfig",
+    "projectID": 1689768,
+    "fileID": 10160440,
+    "file": "mezz_config-1.21.1-neoforge-0.7.3-standalone.jar"
+  },
+  {
+    "slug": "modernfix",
+    "projectID": 790626,
+    "fileID": 9861439,
+    "file": "modernfix-neoforge-5.28.0+mc1.21.1.jar"
+  },
+  {
+    "slug": "mouse-tweaks",
+    "projectID": 60089,
+    "fileID": 5637846,
+    "file": "MouseTweaks-neoforge-mc1.21-2.26.1.jar"
+  },
+  {
+    "slug": "sophisticated-backpacks",
+    "projectID": 422301,
+    "fileID": 10219337,
+    "file": "sophisticatedbackpacks-1.21.1-3.26.27.2292.jar"
+  },
+  {
+    "slug": "sophisticated-core",
+    "projectID": 618298,
+    "fileID": 10157968,
+    "file": "sophisticatedcore-1.21.1-1.5.49.2524.jar"
+  },
+  {
+    "slug": "waystones",
+    "projectID": 245755,
+    "fileID": 10031522,
+    "file": "waystones-neoforge-1.21.1-21.1.48.jar"
+  },
+  {
+    "slug": "xaeros-minimap",
+    "projectID": 263420,
+    "fileID": 9067173,
+    "file": "xaerominimap-neoforge-1.21.1-26.6.0.jar"
+  },
+  {
+    "slug": "xaeros-world-map",
+    "projectID": 317780,
+    "fileID": 9067277,
+    "file": "xaeroworldmap-neoforge-1.21.1-1.47.0.jar"
+  }
+]

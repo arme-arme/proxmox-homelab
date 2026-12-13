@@ -61,7 +61,7 @@ I kept the limited rights instead of giving the watcher admin access.
 
 ## Testing
 
-**Before installing:** [15 automated tests](../homepage/tests/test_watch.py) cover the alert rules, every type of check and the web answers. Three of them use the real home network and only run when asked. The installer was also run against a fake Proxmox.
+**Before installing:** [17 automated tests](../homepage/tests/test_watch.py) cover the alert rules, every type of check and the web answers. Three of them use the real home network and only run when asked. The installer was also run against a fake Proxmox.
 
 ```bash
 python3 homepage/tests/test_watch.py
@@ -82,7 +82,7 @@ I haven't switched off a real service to test it yet, so a real "Offline" follow
 ## Security and limits
 
 - **No admin rights.** systemd runs it as a temporary user with no special permissions.
-- **Only the server and Homepage can read its results.** Other addresses get an error.
+- **Only the server and Homepage can read its results.** Other addresses get an error. The one exception is the empty [Minecraft terminal](08-minecraft-server.md) page, which holds no data and is open to the home network.
 - **The ntfy topic works like a password,** so it stays on the server and isn't shown here.
 - **It can't report its own server being off.** That needs a check from another device.
 - **The SSD is old.** It passes its own health test but has logged errors it couldn't correct, so I watch whether that number grows and shouldn't rely on it for my only backup.

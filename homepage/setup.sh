@@ -101,8 +101,19 @@ NODE=$(hostname -s)
 pvesh get "/nodes/$NODE/disks/list" --output-format json > "$TMP/disks.json"
 pvesh get /cluster/resources --type vm --output-format json > "$TMP/guests.json"
 pct exec "$CT" -- docker ps -a --format '{{.Names}}' </dev/null > "$TMP/containers" || true
-python3 - "$TMP" <<'PY'
-import json, subprocess, sys
+MC_ID=$({ pct list || true; } | awk 'NR>1 && $NF=="minecraft" {id=$1} END {print id}')
+MC_IP=""
+if [ -n "$MC_ID" ]; then
+  MC_IP=$(pct exec "$MC_ID" -- ip -4 -o addr show eth0 </dev/null 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | head -n 1 || true)
+  # The server is off: use the address from last time
+  if [ -z "$MC_IP" ] && [ -f /etc/homelab-watch.json ]; then
+    MC_IP=$(grep -oP '"minecraft": "http://\K[0-9.]+' /etc/homelab-watch.json || true)
+  fi
+  if [ -n "$MC_IP" ]; then echo "    Minecraft server: container $MC_ID, $MC_IP"
+  else echo "    Minecraft is off and its address is unknown: start it and run this again to get its tab"; fi
+fi
+python3 - "$TMP" "$MC_ID" "$MC_IP" <<'PY'
+import json, os, subprocess, sys
 tmp = sys.argv[1]
 node = subprocess.run(["hostname", "-s"], capture_output=True, text=True).stdout.strip()
 disks = []
@@ -115,7 +126,12 @@ for d in json.load(open(tmp + "/disks.json")):
                       "attributes": smart.get("attributes") or []})
 guests = json.load(open(tmp + "/guests.json"))
 containers = open(tmp + "/containers").read().split()
-json.dump({"node": node, "disks": disks, "guests": guests, "containers": containers}, open(tmp + "/found.json", "w"))
+found = {"node": node, "disks": disks, "guests": guests, "containers": containers}
+if sys.argv[3]:
+    found["minecraft"] = {"id": int(sys.argv[2]), "ip": sys.argv[3]}
+    if os.path.exists("/etc/minecraft-address"):  # written by: minecraft-server/setup.sh address NAME
+        found["minecraft"]["address"] = open("/etc/minecraft-address").read().strip()
+json.dump(found, open(tmp + "/found.json", "w"))
 print("    Found %d disk(s), %d VM/LXC(s), %d Docker container(s)" % (len(disks), len(guests), len(containers)))
 PY
 
@@ -129,11 +145,16 @@ cfg, found = (json.load(open(p)) for p in sys.argv[1:3])
 for c in cfg["checks"]:
     if c["type"] == "docker":
         c["containers"] = found["containers"]
+if found.get("minecraft"):
+    cfg["minecraft"] = "http://%s:9106/stats.json" % found["minecraft"]["ip"]
 if not found["containers"]:
     cfg["checks"] = [c for c in cfg["checks"] if c["type"] != "docker"]
 json.dump(cfg, sys.stdout, indent=2)
 PY
 install -m 755 "$HERE/watch/homelab-watch" /usr/local/bin/homelab-watch
+mkdir -p /usr/local/share/homelab-watch
+chmod 755 /usr/local/share/homelab-watch
+install -m 644 "$HERE/watch/console.html" /usr/local/share/homelab-watch/console.html
 install -m 644 "$TMP/watch.json" /etc/homelab-watch.json
 install -m 644 "$HERE/watch/homelab-watch.service" /etc/systemd/system/homelab-watch.service
 mkdir -p /etc/systemd/system/temp-alert.service.d

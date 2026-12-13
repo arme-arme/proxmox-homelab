@@ -68,3 +68,23 @@
         - icon: mdi-speedometer
           href: https://www.speedtest.net
           description: Check the internet
+
+# MINECRAFT-BEGIN
+- Minecraft Links:
+    - playit.gg analytics:
+        - icon: sh-playit-gg
+          href: https://playit.gg/account/analytics/overview
+          description: Traffic and players
+    - playit.gg tunnels:
+        - icon: mdi-earth-arrow-right
+          href: https://playit.gg/account/tunnels
+          description: Friends' address
+    - CurseForge:
+        - icon: si-curseforge
+          href: https://www.curseforge.com/minecraft
+          description: App and mods
+    - Mekanism wiki:
+        - icon: mdi-cog
+          href: https://wiki.aidancbrady.com/wiki/Main_Page
+          description: How machines work
+# MINECRAFT-END

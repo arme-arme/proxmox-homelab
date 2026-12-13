@@ -1,0 +1,25 @@
+[Unit]
+Description=Minecraft server (NeoForge)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=minecraft
+WorkingDirectory=/opt/minecraft
+# Keeps the last 5 worlds, then starts. A failed backup never blocks the server.
+ExecStartPre=-/opt/minecraft/backup.sh
+ExecStart=/usr/bin/java @user_jvm_args.txt @libraries/net/neoforged/neoforge/@@NEOFORGE@@/unix_args.txt nogui
+# A normal stop makes Minecraft save the world first, so give it time
+KillMode=mixed
+TimeoutStartSec=15min
+TimeoutStopSec=150
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=20
+NoNewPrivileges=yes
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

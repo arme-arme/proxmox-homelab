@@ -141,6 +141,41 @@ class Checks(unittest.TestCase):
         self.assertFalse(w.run_check({"type": "tailscale"})[0])
 
 
+class Minecraft(unittest.TestCase):
+    serve = Checks.serve
+
+    def test_off_and_on(self):
+        off = w.minecraft("http://127.0.0.1:9/stats.json")
+        self.assertEqual((off["state"], off["tps"], off["online"]), ("Off", 0, [{"name": "Server is off", "note": ""}]))
+        data = {"state": "Online", "tps": 19.8, "names": ["Steve"], "surprise": 1}
+        on = w.minecraft(self.serve(200, json.dumps(data).encode()))
+        self.assertEqual((on["state"], on["tps"], on["online"]), ("Online", 19.8, [{"name": "Steve", "note": "playing"}]))
+        self.assertNotIn("surprise", on)
+        empty = w.minecraft(self.serve(200, b'{"state": "Online", "names": []}'))
+        self.assertEqual(empty["online"][0]["name"], "Nobody")
+        self.assertEqual(w.minecraft(self.serve(200, b"not json"))["state"], "Off")
+        self.assertEqual(off["addresses"], [{"name": "At home", "note": "127.0.0.1"}, {"name": "Friends", "note": "not set up yet"}])
+
+    def test_terminal_page(self):
+        cfg = {**CONFIG, "minecraft": "http://192.168.0.177:9106/stats.json", "home": "127.0.0.",
+               "console": os.path.join(HERE, "..", "watch", "console.html")}
+        for home, want in (("127.0.0.", 200), ("192.168.0.", 403)):
+            s = ThreadingHTTPServer(("127.0.0.1", 0), w.make_handler(w.Watcher({**cfg, "home": home, "allow": []}, None), w.Traffic("x")))
+            threading.Thread(target=s.serve_forever, daemon=True).start()
+            self.addCleanup(s.server_close); self.addCleanup(s.shutdown)
+            try:
+                with urllib.request.urlopen("http://127.0.0.1:%d/minecraft-terminal" % s.server_port) as r:
+                    page, policy = r.read().decode(), r.headers["Content-Security-Policy"]
+                    self.assertEqual(want, 200)
+                    self.assertNotIn("@@", page)
+                    self.assertIn("connect-src http://192.168.0.177:9107", policy)
+                    self.assertIn("frame-ancestors http://192.168.0.178:3000", policy)
+                    self.assertIn('nonce="%s"' % policy.split("script-src 'nonce-")[1].split("'")[0], page)
+            except urllib.error.HTTPError as e:
+                with e:
+                    self.assertEqual(e.code, want)
+
+
 class Web(unittest.TestCase):
     def test_pages(self):
         watcher = w.Watcher(CONFIG, lambda *a: True)

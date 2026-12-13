@@ -1,0 +1,20 @@
+# One Modrinth project per line. "both" = server and every player, "server" = only the server,
+# "client" = only the players. The rest of the line is shown on Homepage. After a change run:  node lock-mods.js
+mekanism both Machines, energy and ore processing
+mekanism-generators both Power, from wind to fusion
+mekanism-tools both More tools and armor
+mekanism-additions both Balloons, plastic and more
+waystones both Teleport between places
+sophisticated-backpacks both Backpacks with upgrades
+farmers-delight both More food and cooking
+jei both Shows every recipe
+jade both Shows what you look at
+appleskin both Shows how filling food is
+clumps both Faster experience orbs
+ferrite-core both Uses less memory
+modernfix both Faster start, fewer bugs
+lithium both Faster game
+spark server Finds what causes lag
+mouse-tweaks client Easier inventory
+xaeros-minimap client Small map
+xaeros-world-map client Big map

@@ -32,6 +32,12 @@ layout:
     icon: mdi-docker
     style: row
     columns: 3
+  # MINECRAFT-BEGIN
+  Minecraft:
+    icon: minecraft.png
+    style: row
+    columns: 3
+  # MINECRAFT-END
   Network:
     icon: mdi-lan
     style: row
@@ -42,3 +48,7 @@ layout:
     icon: mdi-shield-lock
   Home Lab Help:
     icon: mdi-lifebuoy
+  # MINECRAFT-BEGIN
+  Minecraft Links:
+    icon: mdi-link-variant
+  # MINECRAFT-END

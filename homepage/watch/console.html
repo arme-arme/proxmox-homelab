@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minecraft terminal</title>
+<style nonce="@@NONCE@@">
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; flex-direction: column; background: #0b1120; color: #cbd5e1; font: 13px/1.5 Consolas, "Cascadia Mono", monospace; }
+  [hidden] { display: none !important; }
+  #log { flex: 1; overflow-y: auto; padding: 8px 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .you { color: #7dd3fc; } .answer { color: #86efac; } .bad { color: #fca5a5; } .old { color: #94a3b8; }
+  form, #quick { display: flex; gap: 6px; padding: 8px 10px; border-top: 1px solid #1e293b; }
+  #quick { padding-bottom: 0; flex-wrap: wrap; }
+  #quick + form { border-top: 0; }
+  input { flex: 1; min-width: 0; padding: 7px 9px; border: 1px solid #334155; border-radius: 4px; background: #0f172a; color: #e2e8f0; font: inherit; }
+  input:focus-visible, button:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 1px; }
+  button { padding: 6px 11px; border: 1px solid #334155; border-radius: 4px; background: #1e293b; color: #e2e8f0; font: inherit; cursor: pointer; }
+  button:hover { background: #334155; }
+  #login { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 0; gap: 10px; }
+  #login input { flex: none; width: min(280px, 90%); }
+  #message { min-height: 1.5em; margin: 0; text-align: center; }
+</style>
+</head>
+<body>
+<form id="login">
+  <label for="password">Terminal password</label>
+  <input id="password" type="password" autocomplete="current-password" maxlength="200">
+  <button>Open terminal</button>
+  <p id="message" class="bad" role="status"></p>
+</form>
+<div id="log" role="log" tabindex="0" hidden></div>
+<div id="quick" hidden></div>
+<form id="prompt" hidden>
+  <input id="command" aria-label="Minecraft command" placeholder="Type a command, for example: time set day" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300">
+  <button>Run</button>
+</form>
+<script nonce="@@NONCE@@">
+"use strict";
+const API = "@@API@@", $ = (id) => document.getElementById(id);
+const QUICK = [["Players", "list"], ["Allowed players", "whitelist list"], ["Speed", "neoforge tps"], ["Day", "time set day"], ["Clear weather", "weather clear"], ["Save world", "save-all"]];
+let token = sessionStorage.getItem("token"), from = -1, away = false, history = [], at = 0, timer;
+
+async function call(path, text) {
+  const options = { headers: {} };
+  if (token) options.headers.Authorization = "Bearer " + token;
+  if (text !== undefined) {
+    options.method = "POST";
+    options.headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify({ text });
+  }
+  const r = await fetch(API + path, options);
+  return { status: r.status, ...(await r.json()) };
+}
+// Player names and chat end up in the log, so everything is added as plain text, never as HTML
+function show(text, kind) {
+  const log = $("log"), bottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+  const line = document.createElement("div");
+  line.className = kind;
+  line.textContent = text;
+  log.append(line);
+  while (log.childElementCount > 500) log.firstChild.remove();
+  if (bottom || kind !== "old") log.scrollTop = log.scrollHeight;
+}
+function screen(open, message = "") {
+  for (const id of ["log", "quick", "prompt"]) $(id).hidden = !open;
+  $("login").hidden = open;
+  $("message").textContent = message;
+  clearTimeout(timer);
+  if (open) { away = false; read(); }
+}
+function logout(message) {
+  token = null;
+  sessionStorage.removeItem("token");
+  screen(false, message);
+}
+async function read() {
+  try {
+    const r = await call("/log?from=" + from);
+    if (r.status === 401) return logout("Please log in again.");
+    if (away) show("Connected again.", "answer");
+    away = false;
+    if (r.text) show(r.text.trimEnd(), "old");
+    if (r.next !== undefined) from = r.next;
+  } catch {
+    if (!away) show("The server is off. Start it in Proxmox.", "bad");
+    away = true;
+  }
+  timer = setTimeout(read, away ? 10000 : 2000);
+}
+async function run(text) {
+  if (!text.trim()) return;
+  show("> " + text, "you");
+  try {
+    const r = await call("/command", text);
+    if (r.status === 401) return logout("Please log in again.");
+    show(r.answer || r.error, r.answer ? "answer" : "bad");
+  } catch { show("The server is off. Start it in Proxmox.", "bad"); }
+}
+$("login").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const password = $("password").value;
+  $("password").value = "";
+  if (!password) return;
+  $("message").textContent = "Checking...";
+  try {
+    const r = await call("/login", password);
+    if (r.status !== 200) return screen(false, r.error);
+    token = r.token;
+    sessionStorage.setItem("token", token);
+    from = -1;
+    $("log").replaceChildren();
+    screen(true);
+    $("command").focus();
+  } catch { screen(false, "The Minecraft server is off. Start it in Proxmox first."); }
+});
+$("prompt").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = $("command").value;
+  $("command").value = "";
+  if (text.trim()) { history.push(text); at = history.length; }
+  run(text);
+});
+$("command").addEventListener("keydown", (e) => {
+  if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+  e.preventDefault();
+  at = Math.max(0, Math.min(history.length, at + (e.key === "ArrowUp" ? -1 : 1)));
+  $("command").value = history[at] || "";
+});
+for (const [name, command] of QUICK) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = name;
+  b.title = command;
+  b.addEventListener("click", () => run(command));
+  $("quick").append(b);
+}
+if (token) screen(true);
+</script>
+</body>
+</html>

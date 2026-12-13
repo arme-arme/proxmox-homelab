@@ -3,6 +3,7 @@
 Adds one card per SSD, VM, LXC and Docker container found on the server."""
 import json
 import os
+import re
 import sys
 
 PVE = "https://192.168.0.19:8006"
@@ -44,7 +45,7 @@ def ssd_cards(f):
 def guest_cards(f):
     lines = []
     for g in sorted(f["guests"], key=lambda g: g["vmid"]):
-        if g.get("template"):
+        if g.get("template") or g["vmid"] == (f.get("minecraft") or {}).get("id"):  # Minecraft has its own section
             continue
         kind = "LXC" if g["type"] == "lxc" else "VM"
         lines += ["- %s:" % q(g.get("name") or g["vmid"]),
@@ -73,6 +74,15 @@ def put_cards(text, mark, lines):
     return text.replace(line, "".join(("    " + x).rstrip() + "\n" for x in lines))
 
 
+def minecraft(text, mc):
+    """Fills in the Minecraft tab, or leaves it out when there is no such server."""
+    if mc:
+        if not mc.get("address"):
+            text = re.sub(r"^ *# FRIENDS-BEGIN\n.*?^ *# FRIENDS-END\n", "", text, flags=re.S | re.M)
+        return text.replace("@@MC_ID@@", str(mc["id"])).replace("@@MC_IP@@", mc["ip"]).replace("@@MC_ADDRESS@@", mc.get("address", ""))
+    return re.sub(r"(?:^\n)?^ *# MINECRAFT-BEGIN\n.*?^ *# MINECRAFT-END\n", "", text, flags=re.S | re.M)
+
+
 def main():
     src, out = sys.argv[1:3]
     f = json.load(sys.stdin)
@@ -86,6 +96,7 @@ def main():
                 text = text[:start] + text[end:]
             for mark, cards in (("SSD-CARDS", ssd_cards), ("GUEST-CARDS", guest_cards), ("DOCKER-CARDS", docker_cards)):
                 text = put_cards(text, mark, cards(f))
+        text = minecraft(text, f.get("minecraft"))
         for key, value in (("PVE_NODE", f["node"]), ("ADGUARD_USER", f["adguard_user"]),
                            ("ADGUARD_PASS", f["adguard_pass"]), ("PVE_SECRET", f["secret"])):
             text = text.replace("'@@%s@@'" % key, q(value))
