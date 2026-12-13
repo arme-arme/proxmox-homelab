@@ -14,7 +14,7 @@ flowchart LR
     PVE --- AGH[Container: AdGuard Home]
     PVE --- HP[Container: Homepage]
     PVE --- MC[Container: Minecraft]
-    Friends[Friends] -. playit.gg tunnel .-> MC
+    Friends[Friends] -. Game tunnel .-> MC
     Phone[Phone] -. Tailscale VPN .- PVE
     PC -. DNS queries .-> AGH
     HP -. live numbers .-> AGH
