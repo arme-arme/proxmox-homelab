@@ -298,10 +298,11 @@ def minecraft(url):
     s["temp"] = warmest()
     s["addresses"] = [{"name": "At home", "note": url.split("/")[2].split(":")[0]},
                       {"name": "Friends", "note": read_file("minecraft-address", "not set up yet")}]
-    try:
-        s["mod_list"] = json.loads(read_file("minecraft-mods.json", "[]"))
-    except ValueError:
-        s["mod_list"] = []
+    for key, name in (("mod_list", "minecraft-mods.json"), ("pack_list", "minecraft-packs.json")):
+        try:
+            s[key] = json.loads(read_file(name, "[]"))
+        except ValueError:
+            s[key] = []
     return s
 
 

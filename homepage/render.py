@@ -14,7 +14,12 @@ def q(value):
     return json.dumps(str(value), ensure_ascii=False)  # a JSON string is also valid YAML
 
 
-def disk_cards(f):
+def quick_disk_cards(f):
+    """The short version for the first tab: without the list of details."""
+    return disk_cards(f, short=True)
+
+
+def disk_cards(f, short=False):
     lines = []
     for d in f["disks"]:
         url = "%s/disk/%s.json" % (WATCH, d["id"])
@@ -38,8 +43,11 @@ def disk_cards(f):
                   "          - field: writing",
                   "            label: Writing now",
                   "            format: float",
-                  "            suffix: MB/s",
-                  "      - type: customapi",
+                  "            suffix: MB/s"]
+        if short:
+            lines.append("")
+            continue
+        lines += ["      - type: customapi",
                   "        url: " + q(url),
                   "        refreshInterval: 30000",
                   "        display: dynamic-list",
@@ -70,7 +78,7 @@ def guest_cards(f):
 def docker_cards(f):
     lines = []
     for name in sorted(f["containers"]):
-        lines += ["- %s:" % q(name), "    icon: docker.png", "    description: Docker container",
+        lines += ["- %s:" % q(name), "    icon: mdi-docker", "    description: Docker container",
                   "    server: my-docker", "    container: " + q(name), "    showStats: true", ""]
     return lines
 
@@ -102,7 +110,7 @@ def main():
                 start = text.index("        # ADGUARD-WIDGET-BEGIN")
                 end = text.index("ADGUARD-WIDGET-END\n") + len("ADGUARD-WIDGET-END\n")
                 text = text[:start] + text[end:]
-            for mark, cards in (("DISK-CARDS", disk_cards), ("GUEST-CARDS", guest_cards), ("DOCKER-CARDS", docker_cards)):
+            for mark, cards in (("QUICK-DISK-CARDS", quick_disk_cards), ("DISK-CARDS", disk_cards), ("GUEST-CARDS", guest_cards), ("DOCKER-CARDS", docker_cards)):
                 text = put_cards(text, mark, cards(f))
         text = minecraft(text, f.get("minecraft"))
         for key, value in (("PVE_NODE", f["node"]), ("ADGUARD_USER", f["adguard_user"]),

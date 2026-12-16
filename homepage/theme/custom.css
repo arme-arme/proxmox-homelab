@@ -1,0 +1,76 @@
+/* Evening lake. Made by C:\CPP\homepage-design\build.js from theme/custom.css - change it there, then run build.js */
+:root { --accent: #ff9d95; --card: rgb(14 16 32 / 52%); --line: rgb(255 255 255 / 10%); --inner: rgb(0 0 0 / 22%); }
+/* Icons without their own color follow the accent */
+html.theme-slate { --color-logo-start: 255 179 168; --color-logo-stop: 255 137 130; }
+
+html, body { background: #0b1020; }
+#page_wrapper { background: #0b1020 url("@@LAKE@@") 63% 50% / cover no-repeat; }
+#__next { background: none !important; }
+#inner_wrapper, .service-container { scrollbar-width: thin; scrollbar-color: rgb(255 157 149 / 55%) transparent; }
+
+/* ---------- Top: numbers left, weather and clock right, then logo, title and search in the middle ---------- */
+#information-widgets { padding-top: .5rem; border: 0 !important; }
+#widgets-wrap { align-items: center; }
+#widgets-wrap > * { order: 1; }
+/* Its three widgets join the row above, so the search can go under the title */
+#information-widgets-right { display: contents !important; }
+.information-widget-openmeteo { order: 2 !important; margin-left: auto !important; }
+.information-widget-datetime { order: 2 !important; }
+.information-widget-logo { order: 3 !important; flex: 0 0 100%; height: 4.25rem; margin: .35rem 0 0 !important; background: url("@@LOGO@@") center / contain no-repeat; filter: drop-shadow(0 0 12px rgb(255 157 149 / 55%)); }
+.information-widget-logo > * { display: none !important; }
+.information-widget-greeting { order: 4 !important; flex: 0 0 100% !important; height: 4.5rem; margin: -.35rem 0 .35rem !important; background: url("@@TITLE@@") center / contain no-repeat; }
+.information-widget-greeting * { color: transparent !important; user-select: none; }
+.information-widget-search { order: 5 !important; flex: 0 1 34rem !important; align-self: center; max-width: 34rem !important; margin: 0 auto .75rem !important; }
+.information-widget-search input { height: 2.9rem; padding-left: 1.35rem !important; border-radius: 1.5rem !important; background: var(--card) !important; border: 1px solid var(--line) !important; color: #fff; backdrop-filter: blur(20px); }
+.information-widget-search input::placeholder { color: rgb(255 255 255 / 65%); }
+.information-widget-search input:focus { border-color: var(--accent) !important; box-shadow: none !important; }
+.information-widget-search > div, .information-widget-search form > div { height: 2.9rem !important; margin: .25rem 0 !important; }
+.information-widget-search button { top: auto !important; bottom: 0 !important; height: 2.9rem !important; display: flex; align-items: center; padding: 0 1.1rem !important; border: 0 !important; border-radius: 0 1.4rem 1.4rem 0 !important; background: none !important; }
+.resource-usage > div { background: var(--accent) !important; }
+
+/* ---------- Tabs ---------- */
+#tabs { margin: .5rem auto .25rem !important; max-width: calc(100% - 2rem); }
+#myTab { display: flex; gap: .25rem; padding: .3rem; border-radius: 1.6rem; background: var(--card) !important; border: 1px solid var(--line); backdrop-filter: blur(20px); }
+#myTab li { height: 2.5rem; }
+#myTab button { margin: 0 !important; height: 100%; padding: 0 1.6rem; border-radius: 1.25rem !important; background: none !important; color: #fff; white-space: nowrap; }
+#myTab button:hover { background: rgb(255 255 255 / 10%) !important; }
+#myTab button[aria-selected="true"] { background: var(--accent) !important; color: #22101a !important; font-weight: 600; }
+
+/* ---------- Cards ---------- */
+.service-group-name, .bookmark-group-name { color: #fff !important; font-size: 1.1rem !important; align-items: center; display: flex; }
+.service-group-name::before, .bookmark-group-name::before { content: ""; width: .5rem; height: .5rem; margin-right: .6rem; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+.service-card { border-radius: 1.25rem !important; padding: .45rem .55rem .6rem !important; background: var(--card) !important; border: 1px solid var(--line); box-shadow: 0 6px 24px rgb(0 0 0 / 22%) !important; backdrop-filter: blur(20px); transition: border-color .2s; }
+.service-card:hover { border-color: rgb(255 157 149 / 45%); }
+.service-name { color: #fff; font-weight: 600; font-size: .95rem !important; }
+.service-description { color: rgb(255 255 255 / 72%) !important; font-weight: 400 !important; font-size: .8rem !important; }
+.service-block, .service-container > div > div { background: var(--inner) !important; border-radius: .7rem !important; }
+.service-block-value { color: #fff; }
+.service-block-label { color: rgb(255 255 255 / 85%); }
+
+/* ---------- Links: small round buttons in the middle ---------- */
+.bookmark-list, .bookmark-group ul { display: flex !important; flex-wrap: wrap; justify-content: center; gap: .6rem; }
+li.bookmark { width: auto !important; }
+li.bookmark > a { height: 2.75rem; margin: 0 !important; padding: 0 1.1rem 0 .5rem; align-items: center; border-radius: 1.4rem !important; background: var(--card) !important; border: 1px solid var(--line); backdrop-filter: blur(20px); }
+li.bookmark > a:hover { border-color: var(--accent); }
+.bookmark-icon { background: none !important; width: 2.4rem !important; }
+.bookmark-description { display: none !important; }
+.bookmark-name { color: #fff; font-size: .9rem; }
+
+/* ---------- Minecraft ---------- */
+@media (min-width: 1024px) {
+  li.service[data-name="Terminal"] { grid-column: span 2; }
+}
+li.service[data-name="Mod list"] .service-container { max-height: 32rem; overflow-y: auto; }
+li.service[data-name="Terminal"] iframe { height: 31rem; border-radius: .8rem; }
+
+#footer { padding: 1rem 2rem !important; opacity: .55; }
+#fireflies { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; }
+
+@media (max-width: 640px) {
+  .information-widget-greeting { height: 3.4rem; }
+  .information-widget-logo { height: 3.4rem; }
+  .information-widget-search { flex-basis: calc(100% - 1rem) !important; }
+  #tabs { max-width: calc(100% - 1rem); }
+  #myTab { justify-content: center; }
+  #myTab button { padding: 0 1.1rem; }
+}

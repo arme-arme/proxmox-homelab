@@ -6,9 +6,9 @@
 
 I had a separate address for every part of the home lab. I wanted one start page that links to everything and shows whether the server is healthy.
 
-![The finished dashboard](images/homepage.jpg)
+![The dashboard after the redesign: an evening lake, the title, three tabs and the main cards](images/homepage.jpg)
 
-*The weather and one device are hidden in this screenshot, and left out of the published config.*
+*The weather is hidden in this screenshot, and my city is left out of the published config.*
 
 ## Who did what
 
@@ -20,16 +20,42 @@ I had a separate address for every part of the home lab. I wanted one start page
 
 ## What it shows
 
-| Section | Contents |
-|---|---|
-| Top bar | Server CPU, memory, temperature and uptime, web search, weather and clock |
-| Home Lab | Proxmox (containers, CPU, memory) and AdGuard Home (queries, blocked requests) |
-| Network | Router, Tailscale and temperature alerts |
-| Health | Internet and network traffic, storage, and the [state of both SSDs](11-disk-health.md) |
-| VMs and LXCs, Docker | Status, CPU and memory of each one |
-| Minecraft | Performance, players, mods, address and a command terminal, described in [Minecraft server](08-minecraft-server.md) |
-| Bookmarks | My links, cyber security learning sites and home lab manuals |
+The page has three tabs, so the everyday things fit on one screen.
 
+| Tab | Section | Contents |
+|---|---|---|
+| All | Top | Server CPU, memory, temperature and uptime, a logo, the title, web search, weather and clock |
+| Home | Home Lab | Proxmox (containers, CPU, memory), AdGuard Home (queries, blocked requests), and the internet connection |
+| Home | Quick Look | Minecraft, and the state of both SSDs |
+| Home | Links | Six links I use every day |
+| Health | Disks | The full [state of both SSDs](11-disk-health.md), with every error counter |
+| Health | Storage and containers | How full the storage is, and the status, CPU and memory of each LXC and Docker container |
+| Health | Network | Router, Tailscale and temperature alerts |
+| Minecraft | Minecraft | Performance, players, mods, resource packs, address and a command terminal, described in [Minecraft server](08-minecraft-server.md) |
+
+## The redesign
+
+After a few days of use, the first version felt crowded: about 20 links, and every card on one long page. I wanted it to feel cozier, so I asked for choices for every part of the look and picked from them.
+
+| Part | What I chose |
+|---|---|
+| Background | An evening lake with pink trees, drawn in code instead of using someone else's picture |
+| Cards | Dark and slightly see-through, with rounded corners |
+| Accent color | Rose |
+| Top | A mountain logo and a handwritten "arme's home lab" title |
+| Layout | Three tabs: Home, Health and Minecraft |
+| Links | Cut from about 20 to the 6 I use |
+| Extra | Fireflies that slowly glow over the lake |
+
+| Me | AI assistant (Claude Code) |
+|---|---|
+| Showed example dashboards I liked, and asked for a logo and a title | Drew six backgrounds and five logos in code, and made a page to compare them |
+| Chose every option above, and which links to keep | Wrote the theme, the fireflies and the new layout |
+| Installed it on the server | Tested it on a copy of Homepage on my PC first, also at phone size |
+
+**How it's made:** the background and the title are drawn as pictures by [`build.js`](../homepage/theme/build.js) and put straight into `custom.css`, so they need no separate picture files. The fireflies are a small script, [`custom.js`](../homepage/config/custom.js), that draws 24 dots about 30 times a second and stops while the tab is hidden.
+
+**From outside my home,** the dashboard opens through [Tailscale](03-tailscale.md). The server passes on traffic to the dashboard's address only, not to the rest of my home network, so the router, AdGuard and file server pages still only work at home.
 A green dot means the service answered, and a red one means it didn't. How the checks and phone notifications work is on its own page: [Service monitoring](07-service-monitoring.md).
 
 ## Files
@@ -41,7 +67,9 @@ A green dot means the service answered, and a red one means it didn't. How the c
 | [`services.yaml`](../homepage/config/services.yaml) | Home Lab, Health, Network and Minecraft cards |
 | [`docker.yaml`](../homepage/config/docker.yaml), [`proxmox.yaml`](../homepage/config/proxmox.yaml) | Where Homepage finds Docker and Proxmox |
 | [`bookmarks.yaml`](../homepage/config/bookmarks.yaml) | Links |
-| [`custom.css`](../homepage/config/custom.css) | Background |
+| [`custom.css`](../homepage/config/custom.css) | The look: background, cards, tabs and title, with the pictures built in |
+| [`custom.js`](../homepage/config/custom.js) | The fireflies |
+| [`theme/`](../homepage/theme/) | Where `custom.css` comes from: the drawings ([`scenes.js`](../homepage/theme/scenes.js)), the style and the build script |
 | [`setup.sh`](../homepage/setup.sh) | Runs on the Proxmox host |
 | [`render.py`](../homepage/render.py) | Makes a card for each disk, VM, LXC and Docker container, and leaves out the Minecraft section when there is no such server |
 | [`inside.sh`](../homepage/inside.sh) | Runs inside the Homepage container |
@@ -109,6 +137,6 @@ The undo and the automatic rollback were only tested on the fake setup.
 - **The AdGuard login is the full one.** The Homepage widget uses the same login as the AdGuard web page, so the saved password could change settings.
 - **Logins are stored as plain text on the server.** The script limits those files to their owner, but anyone with root access can read them.
 - **Logins don't show up in the page's service list.** I checked what Homepage sends to the browser there, and the usernames and passwords weren't in it.
-- **The dashboard has no login of its own.** Anyone on my home network can open it and see the status and links. It isn't reachable from the internet, and adding a login is on my list.
+- **The dashboard has no login of its own.** Anyone on my home network can open it and see the status and links. From outside, only my own devices on Tailscale can reach it. It isn't open to the internet, and adding a login is on my list.
 - **Homepage can talk to Docker directly.** That's how it shows container status, but Docker access is powerful: someone who broke into Homepage could control the other containers on the same Docker. A read-only helper in between would be safer.
 - **It runs on the server it watches.** If the server is off, the dashboard is off too.

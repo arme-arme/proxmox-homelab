@@ -4,7 +4,7 @@ set -eu
 umask 077
 NEW=/root/homepage-new
 BACKUPS=/root/homepage-backups
-FILES="settings.yaml widgets.yaml services.yaml bookmarks.yaml docker.yaml proxmox.yaml custom.css"
+FILES="settings.yaml widgets.yaml services.yaml bookmarks.yaml docker.yaml proxmox.yaml custom.css custom.js"
 
 CID=""
 DIR=""
@@ -58,7 +58,11 @@ case "$1" in
     ;;
   restore)
     B=$(cat "$BACKUPS/latest")
-    for f in $FILES; do if [ -f "$B/$f" ]; then put "$B/$f" "$f"; fi; done
+    for f in $FILES; do
+      if [ -f "$B/$f" ]; then put "$B/$f" "$f"
+      elif [ "$f" = custom.js ]; then : > "$B/empty"; put "$B/empty" "$f"   # the older page had none
+      fi
+    done
     restart
     echo "Old settings are back."
     ;;

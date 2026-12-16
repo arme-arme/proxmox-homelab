@@ -217,7 +217,7 @@ ok=""
 for _ in $(seq 60); do
   sleep 2
   services=$(curl -s -m 5 "$HOMEPAGE/api/services" || true)
-  if [[ "$services" == *'"VMs and LXCs"'* ]]; then ok=1; break; fi
+  if [[ "$services" == *'"Storage and containers"'* ]]; then ok=1; break; fi
 done
 problems=$(curl -s -m 5 "$HOMEPAGE/api/validate" || true)
 if [ -z "$ok" ] || [ "$problems" != "[]" ]; then

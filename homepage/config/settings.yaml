@@ -1,5 +1,5 @@
 ---
-title: Home Lab
+title: arme's home lab
 description: My home server dashboard
 theme: dark
 color: slate
@@ -9,6 +9,7 @@ blockStyle: refined
 statusStyle: dot
 target: _blank
 useEqualHeights: true
+disableCollapse: true
 disableIndexing: true
 
 quicklaunch:
@@ -17,38 +18,33 @@ quicklaunch:
 
 layout:
   Home Lab:
-    icon: mdi-server
-    style: row
-    columns: 2
-  Health:
-    icon: mdi-heart-pulse
-    style: row
-    columns: 2
-  VMs and LXCs:
-    icon: mdi-cube-outline
+    tab: Home
     style: row
     columns: 3
-  Docker:
-    icon: mdi-docker
+  Quick Look:
+    tab: Home
     style: row
     columns: 3
+  Links:
+    tab: Home
+    style: row
+    columns: 6
+  Disks:
+    tab: Health
+    style: row
+    columns: 2
+    useEqualHeights: false
+  Storage and containers:
+    tab: Health
+    style: row
+    columns: 5
+  Network:
+    tab: Health
+    style: row
+    columns: 4
   # MINECRAFT-BEGIN
   Minecraft:
-    icon: minecraft.png
+    tab: Minecraft
     style: row
     columns: 3
-  # MINECRAFT-END
-  Network:
-    icon: mdi-lan
-    style: row
-    columns: 3
-  My Stuff:
-    icon: mdi-star
-  Cyber Security:
-    icon: mdi-shield-lock
-  Home Lab Help:
-    icon: mdi-lifebuoy
-  # MINECRAFT-BEGIN
-  Minecraft Links:
-    icon: mdi-link-variant
   # MINECRAFT-END

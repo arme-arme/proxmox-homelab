@@ -27,7 +27,7 @@ flowchart LR
 | Tailscale | Reaches the server from outside without opening router ports | [Remote access](docs/03-tailscale.md) |
 | AdGuard Home | Filters DNS to block ads and trackers | [DNS filtering](docs/04-adguard-home.md) |
 | Temperature alerts | Warns my phone if the server gets too hot | [Alerts](docs/05-temperature-alerts.md) |
-| Homepage | One start page with live status and links | [Dashboard](docs/06-homepage-dashboard.md) |
+| Homepage | One start page with live status and links, in a cozy design I picked | [Dashboard](docs/06-homepage-dashboard.md) |
 | Service checks | Tells my phone when a service goes offline or comes back | [Monitoring](docs/07-service-monitoring.md) |
 | Minecraft server | A modded game server my friends can join, fenced off from my home network | [Game server](docs/08-minecraft-server.md) |
 | Network storage | An external SSD that shows up as a drive in Windows | [File server](docs/09-network-storage.md) |
@@ -36,7 +36,7 @@ flowchart LR
 
 **Hardware:** HP EliteBook 2560p, Intel Core i5-2410M, 8 GB RAM. It runs with the lid closed, at 25–46 °C when mostly idle.
 
-![Dashboard with Proxmox and AdGuard status, network links and bookmarks](docs/images/homepage.jpg)
+![My dashboard: an evening lake background, the title, three tabs, and status cards for Proxmox, AdGuard, the internet, Minecraft and both SSDs](docs/images/homepage.jpg)
 
 ## Start here: the incident reports
 

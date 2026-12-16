@@ -25,7 +25,6 @@
           password: '@@ADGUARD_PASS@@'
         # ADGUARD-WIDGET-END
 
-- Health:
     - Internet:
         icon: mdi-web
         description: Connection, and traffic through the server
@@ -49,6 +48,26 @@
               format: float
               suffix: Mbps
 
+- Quick Look:
+    # MINECRAFT-BEGIN
+    - Minecraft:
+        icon: minecraft.png
+        description: Click to Start or Shutdown in Proxmox
+        href: https://192.168.0.19:8006/#v1:0:=lxc%2F@@MC_ID@@
+        proxmoxNode: '@@PVE_NODE@@'
+        proxmoxVMID: @@MC_ID@@
+        proxmoxType: lxc
+        widget:
+          type: minecraft
+          url: udp://@@MC_IP@@:25565
+    # MINECRAFT-END
+
+    # QUICK-DISK-CARDS
+
+- Disks:
+    # DISK-CARDS
+
+- Storage and containers:
     - Storage:
         icon: mdi-database
         description: How full the server is
@@ -67,7 +86,8 @@
             format: percent
             suffix: used
 
-    # DISK-CARDS
+    # GUEST-CARDS
+    # DOCKER-CARDS
 
 - Network:
     - Router:
@@ -77,7 +97,7 @@
         siteMonitor: http://192.168.0.1
 
     - Tailscale:
-        icon: tailscale.png
+        icon: tailscale-light.png
         href: https://login.tailscale.com/admin/machines
         description: Reach home from anywhere
         siteMonitor: http://192.168.0.19:9105/check/tailscale
@@ -87,12 +107,6 @@
         href: https://ntfy.sh/app
         description: Phone warning at 80 °C
         siteMonitor: http://192.168.0.19:9105/check/alerts
-
-- VMs and LXCs:
-    # GUEST-CARDS
-
-- Docker:
-    # DOCKER-CARDS
 
 # MINECRAFT-BEGIN
 - Minecraft:
@@ -149,7 +163,7 @@
 
     - World:
         icon: mdi-earth
-        description: Backed up at every start
+        description: Backed up every 3 hours
         widget:
           type: customapi
           url: http://192.168.0.19:9105/minecraft.json
@@ -209,6 +223,20 @@
           display: dynamic-list
           mappings:
             items: mod_list
+            name: name
+            label: note
+            target: '{url}'
+
+    - Resource packs:
+        icon: mdi-palette
+        description: For looks only, top one first. Switch on in Options
+        widget:
+          type: customapi
+          url: http://192.168.0.19:9105/minecraft.json
+          refreshInterval: 10000
+          display: dynamic-list
+          mappings:
+            items: pack_list
             name: name
             label: note
             target: '{url}'

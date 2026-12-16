@@ -11,7 +11,7 @@ After [one USB adapter froze parts of Proxmox](10-incident-disks-page.md), I wan
 - the temperature
 - the read and write speed
 
-![Dashboard cards for the main and the external SSD](images/disks.jpg)
+![The Health tab of the dashboard, with the cards for the main and the external SSD](images/disks.jpg)
 
 ## Who did what
 
