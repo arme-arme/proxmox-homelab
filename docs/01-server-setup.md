@@ -24,7 +24,7 @@
 
 The browser shows a certificate warning because Proxmox creates its own certificate during installation.
 
-The server sets its own static address, but the router doesn't know that and could give the same address to another device. A reservation in the router, which ties the address to the server's MAC address, prevents that.
+The server sets its own static address, but the router doesn't know that and could give the same address to another device. A reservation in the router, which ties the address to the server's MAC address, prevents that. I checked that the reservations still work after a router restart.
 
 ## Package sources
 

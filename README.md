@@ -86,9 +86,9 @@ A dashboard error that led through two Proxmox services and a stuck process to a
 
 ## Next steps
 
-- [ ] Confirm the DHCP reservations survive a router restart
+- [x] Confirm the DHCP reservations survive a router restart
 - [x] Keep Minecraft backups on a separate disk
-- [ ] Restore a backup as a test
+- [x] Restore a backup as a test
 - [ ] Back up the other containers too
 - [ ] Use AdGuard on my phone, at home and away
 - [ ] Turn on two-factor login for Proxmox

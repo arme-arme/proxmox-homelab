@@ -53,11 +53,12 @@ My idea was to warn everybody, so nobody is moving items or fighting at that mom
 | Warnings while playing, with nobody online, with everybody leaving, with a busy server and with the server off, using made-up commands | Passed |
 | Test message on the real server | Accepted by the server |
 | First backup on the external SSD | About 0.7 GB |
+| Restoring the Minecraft server from a backup, done by me | Worked |
 
-**Not tested yet:** restoring a backup, and the full series of warnings before a real backup.
+**Not tested yet:** the full series of warnings before a real backup.
 
 ## Limits
 
-- **A backup only counts once it has been restored.** That's the next step.
+- **A backup only counts once it has been restored.** I've restored the Minecraft server once, and should repeat it now and then.
 - **Only Minecraft is backed up automatically.** The other containers aren't yet.
 - **Both disks are in the same room.** This protects against a broken disk, not against fire or theft.

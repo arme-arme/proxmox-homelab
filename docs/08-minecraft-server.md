@@ -188,4 +188,4 @@ The dashboard now tests the friends' address through the internet all the time, 
 - **All mods have to be updated together.** A player with a different version of a game mod can't join.
 - **The terminal password isn't encrypted on its way.** It only works inside my home network, and I use a separate password for it.
 - **Friends depend on playit.gg.** If it's down, only players at home can join.
-- **Restoring a backup hasn't been tested yet.**
+- **Backups are restored by hand.** I've done it once and it worked, as described in [Backups](12-backups.md).
