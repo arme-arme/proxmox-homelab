@@ -2,25 +2,25 @@
 - Home Lab:
     - Proxmox:
         icon: proxmox.png
-        href: https://192.168.0.19:8006
+        href: https://192.0.2.10:8006
         description: The server itself
-        siteMonitor: https://192.168.0.19:8006
+        siteMonitor: https://192.0.2.10:8006
         widget:
           type: proxmox
-          url: https://192.168.0.19:8006
+          url: https://192.0.2.10:8006
           username: homepage@pve!dashboard
           password: '@@PVE_SECRET@@'
           node: '@@PVE_NODE@@'
 
     - AdGuard Home:
         icon: adguard-home.png
-        href: http://192.168.0.131
+        href: http://192.0.2.11
         description: Blocks ads and trackers
-        siteMonitor: http://192.168.0.131
+        siteMonitor: http://192.0.2.11
         # ADGUARD-WIDGET-BEGIN
         widget:
           type: adguard
-          url: http://192.168.0.131
+          url: http://192.0.2.11
           username: '@@ADGUARD_USER@@'
           password: '@@ADGUARD_PASS@@'
         # ADGUARD-WIDGET-END
@@ -28,10 +28,10 @@
     - Internet:
         icon: mdi-web
         description: Connection, and traffic through the server
-        siteMonitor: http://192.168.0.19:9105/check/internet
+        siteMonitor: http://192.0.2.10:9105/check/internet
         widget:
           type: customapi
-          url: http://192.168.0.19:9105/status.json
+          url: http://192.0.2.10:9105/status.json
           refreshInterval: 5000
           mappings:
             - field: internet.state
@@ -53,7 +53,7 @@
     - Minecraft:
         icon: minecraft.png
         description: Click to Start or Shutdown in Proxmox
-        href: https://192.168.0.19:8006/#v1:0:=lxc%2F@@MC_ID@@
+        href: https://192.0.2.10:8006/#v1:0:=lxc%2F@@MC_ID@@
         proxmoxNode: '@@PVE_NODE@@'
         proxmoxVMID: @@MC_ID@@
         proxmoxType: lxc
@@ -73,7 +73,7 @@
         description: How full the server is
         widget:
           type: customapi
-          url: https://192.168.0.19:8006/api2/json/nodes/@@PVE_NODE@@/storage
+          url: https://192.0.2.10:8006/api2/json/nodes/@@PVE_NODE@@/storage
           headers:
             Authorization: PVEAPIToken=homepage@pve!dashboard=@@PVE_SECRET@@
           refreshInterval: 60000
@@ -92,28 +92,28 @@
 - Network:
     - Router:
         icon: router.png
-        href: http://192.168.0.1
+        href: http://192.0.2.1
         description: Wi-Fi and address reservations
-        siteMonitor: http://192.168.0.1
+        siteMonitor: http://192.0.2.1
 
     - Tailscale:
         icon: tailscale-light.png
         href: https://login.tailscale.com/admin/machines
         description: Reach home from anywhere
-        siteMonitor: http://192.168.0.19:9105/check/tailscale
+        siteMonitor: http://192.0.2.10:9105/check/tailscale
 
     - Temperature alerts:
         icon: ntfy.png
         href: https://ntfy.sh/app
         description: Phone warning at 80 °C
-        siteMonitor: http://192.168.0.19:9105/check/alerts
+        siteMonitor: http://192.0.2.10:9105/check/alerts
 
 # MINECRAFT-BEGIN
 - Minecraft:
     - Server:
         icon: minecraft.png
         description: Click to Start or Shutdown in Proxmox
-        href: https://192.168.0.19:8006/#v1:0:=lxc%2F@@MC_ID@@
+        href: https://192.0.2.10:8006/#v1:0:=lxc%2F@@MC_ID@@
         proxmoxNode: '@@PVE_NODE@@'
         proxmoxVMID: @@MC_ID@@
         proxmoxType: lxc
@@ -126,7 +126,7 @@
         description: 20 ticks a second is full speed
         widget:
           type: customapi
-          url: http://192.168.0.19:9105/minecraft.json
+          url: http://192.0.2.10:9105/minecraft.json
           refreshInterval: 10000
           mappings:
             - field: state
@@ -146,7 +146,7 @@
         description: The game uses up to 3 of 4 CPU threads
         widget:
           type: customapi
-          url: http://192.168.0.19:9105/minecraft.json
+          url: http://192.0.2.10:9105/minecraft.json
           refreshInterval: 10000
           mappings:
             - field: cpu
@@ -166,7 +166,7 @@
         description: Backed up every 3 hours
         widget:
           type: customapi
-          url: http://192.168.0.19:9105/minecraft.json
+          url: http://192.0.2.10:9105/minecraft.json
           refreshInterval: 10000
           mappings:
             - field: uptime_min
@@ -187,7 +187,7 @@
         description: Type this in Multiplayer. Click for playit.gg analytics
         widgets:
           - type: customapi
-            url: http://192.168.0.19:9105/minecraft.json
+            url: http://192.0.2.10:9105/minecraft.json
             refreshInterval: 10000
             display: dynamic-list
             mappings:
@@ -205,7 +205,7 @@
         description: On the server right now
         widget:
           type: customapi
-          url: http://192.168.0.19:9105/minecraft.json
+          url: http://192.0.2.10:9105/minecraft.json
           refreshInterval: 10000
           display: dynamic-list
           mappings:
@@ -218,7 +218,7 @@
         description: Every player needs the same ones
         widget:
           type: customapi
-          url: http://192.168.0.19:9105/minecraft.json
+          url: http://192.0.2.10:9105/minecraft.json
           refreshInterval: 10000
           display: dynamic-list
           mappings:
@@ -232,7 +232,7 @@
         description: For looks only, top one first. Switch on in Options
         widget:
           type: customapi
-          url: http://192.168.0.19:9105/minecraft.json
+          url: http://192.0.2.10:9105/minecraft.json
           refreshInterval: 10000
           display: dynamic-list
           mappings:
@@ -247,6 +247,6 @@
         widget:
           type: iframe
           name: minecraft-terminal
-          src: http://192.168.0.19:9105/minecraft-terminal
+          src: http://192.0.2.10:9105/minecraft-terminal
           classes: h-96
 # MINECRAFT-END

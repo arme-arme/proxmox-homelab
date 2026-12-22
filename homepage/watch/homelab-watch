@@ -321,7 +321,7 @@ def console_page(cfg):
     with open(cfg.get("console", "/usr/local/share/homelab-watch/console.html"), encoding="utf-8") as f:
         page = f.read().replace("@@NONCE@@", nonce).replace("@@API@@", "http://%s:9107" % host)
     policy = ("default-src 'none'; style-src 'nonce-%s'; script-src 'nonce-%s'; connect-src http://%s:9107; base-uri 'none'; "
-              "form-action 'none'; frame-ancestors %s" % (nonce, nonce, host, cfg.get("homepage", "http://192.168.0.178:3000")))
+              "form-action 'none'; frame-ancestors %s" % (nonce, nonce, host, cfg.get("homepage", "http://192.0.2.12:3000")))
     return page.encode(), policy
 
 
@@ -404,7 +404,7 @@ def make_handler(watcher, traffic, speed=None):
 
         def answer(self):
             if self.path == "/minecraft-terminal" and watcher.cfg.get("minecraft") \
-                    and self.client_address[0].startswith(watcher.cfg.get("home", "192.168.0.")):
+                    and self.client_address[0].startswith(watcher.cfg.get("home", "192.0.2.")):
                 page, policy = console_page(watcher.cfg)
                 return self.reply(200, page, {"Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": policy})
             if self.client_address[0] not in watcher.cfg["allow"]:

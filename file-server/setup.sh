@@ -17,6 +17,7 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 die() { echo "STOPPED: $*" >&2; exit 1; }
 command -v pct >/dev/null || die "run this on the Proxmox host (pve)."
+if grep -rqI '192[.]0[.]2[.]' "$HERE"; then die "these files still have example addresses. Run use-my-addresses.sh first."; fi
 ct_id() { { pct list || true; } | awk -v n="$NAME" 'NR>1 && $NF==n {id=$1} END {print id}'; }
 CT=$(ct_id)
 

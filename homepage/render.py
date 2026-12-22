@@ -6,8 +6,8 @@ import os
 import re
 import sys
 
-PVE = "https://192.168.0.19:8006"
-WATCH = "http://192.168.0.19:9105"
+PVE = "https://192.0.2.10:8006"
+WATCH = "http://192.0.2.10:9105"
 
 
 def q(value):

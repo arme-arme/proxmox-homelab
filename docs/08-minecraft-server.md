@@ -69,7 +69,7 @@ The firewall rules are in [`nftables.conf`](../minecraft/server/nftables.conf).
 
 ## Installing it
 
-Copy the [`minecraft`](../minecraft) folder to the Proxmox host, then run:
+First [put in your own addresses](../README.md#addresses). Then copy the `minecraft` folder from `ready` to the Proxmox host, and run:
 
 ```bash
 bash setup.sh                  # make the container, or update it

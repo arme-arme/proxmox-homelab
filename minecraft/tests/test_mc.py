@@ -199,7 +199,7 @@ class Terminal(Sampling):
         self.assertEqual(self.call("/command", method="OPTIONS")[0], 204)
 
     def test_outsiders(self):
-        mc.set_password("correct horse"); self.serve("192.168.0.")
+        mc.set_password("correct horse"); self.serve("192.0.2.")
         self.assertEqual(self.call("/login", "correct horse")[0], 403)
         self.assertEqual(self.call("/log?from=-1")[0], 403)
 

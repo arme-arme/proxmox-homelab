@@ -16,9 +16,9 @@
 | Setting | Value |
 |---|---|
 | Hostname | `pve.home.arpa` |
-| Address | `192.168.0.19/24` (static) |
-| Gateway and DNS | `192.168.0.1` (the router) |
-| Web interface | `https://192.168.0.19:8006` |
+| Address | `192.0.2.10/24` (static) |
+| Gateway and DNS | `192.0.2.1` (the router) |
+| Web interface | `https://192.0.2.10:8006` |
 
 `home.arpa` is the domain name reserved for home networks, so it can't clash with a real website.
 

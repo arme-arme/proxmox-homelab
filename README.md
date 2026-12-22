@@ -38,6 +38,16 @@ flowchart LR
 
 ![My dashboard: an evening lake background, the title, three tabs, and status cards for Proxmox, AdGuard, the internet, Minecraft and both SSDs](docs/images/homepage.jpg)
 
+## Addresses
+
+All addresses here are examples. `192.0.2.x` is reserved for documentation and works nowhere. To use the scripts, put in your own:
+
+```bash
+bash use-my-addresses.sh
+```
+
+The first run writes `my-addresses.conf`. After filling it in, a second run makes a copy of the scripts with your addresses in the folder `ready`. Git ignores both, so they can't be uploaded by accident.
+
 ## Start here: the incident reports
 
 The most useful thing I learned came from a fault. The Proxmox web page timed out even though ping worked, and the cause was neither the server nor the PC.

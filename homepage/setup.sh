@@ -8,16 +8,17 @@ set -euo pipefail
 umask 077
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-HOMEPAGE_IP=192.168.0.178
+HOMEPAGE_IP=192.0.2.12
 HOMEPAGE=http://$HOMEPAGE_IP:3000
-ADGUARD=http://192.168.0.131
-WATCH=http://192.168.0.19:9105
+ADGUARD=http://192.0.2.11
+WATCH=http://192.0.2.10:9105
 PVE_USER=homepage@pve
 PVE_TOKEN=dashboard
 SECRETS=/root/.homepage-secrets     # readable by root only
 
 die() { echo "STOPPED: $*" >&2; exit 1; }
 command -v pct >/dev/null || die "run this on the Proxmox host (pve)."
+if grep -rqI '192[.]0[.]2[.]' "$HERE"; then die "these files still have example addresses. Run use-my-addresses.sh first."; fi
 
 if [ "${1:-}" = no-alerts ]; then
   systemctl disable --now homelab-watch

@@ -16,7 +16,7 @@ AdGuard runs in its own Linux container (LXC) on Proxmox.
 | Disk | 8 GB |
 | CPU | 1 core |
 | Memory | 512 MB |
-| Address | `192.168.0.131` |
+| Address | `192.0.2.11` |
 
 These are the settings I planned for it. It should also have **Start at boot** turned on, so DNS comes back after a server restart.
 
@@ -49,7 +49,7 @@ I tested AdGuard directly before relying on it, because a broken DNS server make
 In PowerShell as administrator:
 
 ```powershell
-Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses 192.168.0.131
+Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses 192.0.2.11
 ipconfig /flushdns
 nslookup doubleclick.net
 ```

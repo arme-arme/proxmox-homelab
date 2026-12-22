@@ -6,7 +6,7 @@
 |---|---|
 | **Date** | 12 December 2026 |
 | **Affected** | Access from my PC to the new Proxmox server |
-| **Symptom** | `https://192.168.0.19:8006` timed out, but ping worked |
+| **Symptom** | `https://192.0.2.10:8006` timed out, but ping worked |
 | **Cause** | The home router was altering IPv4 traffic between devices on the local network |
 | **Fix** | Power-cycled the router |
 | **Changes to the server** | None |
@@ -19,9 +19,9 @@ The web page of my new Proxmox server wouldn't load, although the server answere
 
 | Device | Address | Connection |
 |---|---|---|
-| Router | `192.168.0.1` | |
-| Main PC | `192.168.0.151` | Ethernet to the router |
-| Proxmox server | `192.168.0.19` | Ethernet to the router |
+| Router | `192.0.2.1` | |
+| Main PC | `192.0.2.20` | Ethernet to the router |
+| Proxmox server | `192.0.2.10` | Ethernet to the router |
 
 Traffic between the PC and the server passes through the router's built-in switch.
 
@@ -77,7 +77,7 @@ tcpdump -nevi any tcp
 All 52 IPv4 TCP packets in the capture had this problem. A simplified example, with the address removed:
 
 ```text
-nic0  P  <router-like MAC>  IPv4  192.168.0.151.23215 > 192.168.0.19.8006: Flags [S]
+nic0  P  <router-like MAC>  IPv4  192.0.2.20.23215 > 192.0.2.10.8006: Flags [S]
 ```
 
 The server's network card belongs to a bridge, so it receives packets meant for others and `tcpdump` could show them. Linux still drops them before any firewall rule or service sees them. That explains the silent timeouts.

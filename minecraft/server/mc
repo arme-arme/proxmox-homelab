@@ -20,13 +20,13 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HOME = os.environ.get("MC_HOME", "/opt/minecraft")
-ALLOW = ("127.0.0.1", "192.168.0.19")
+ALLOW = ("127.0.0.1", "192.0.2.10")
 PORT = 9106
 EVERY = 10
 # Web terminal: home network only, and only for the page that the Proxmox host serves
 CONSOLE_PORT = 9107
-CONSOLE_FROM = "192.168.0."
-CONSOLE_PAGE = "http://192.168.0.19:9105"
+CONSOLE_FROM = "192.0.2."
+CONSOLE_PAGE = "http://192.0.2.10:9105"
 
 
 def properties():

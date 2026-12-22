@@ -157,9 +157,9 @@ class Minecraft(unittest.TestCase):
         self.assertEqual(off["addresses"], [{"name": "At home", "note": "127.0.0.1"}, {"name": "Friends", "note": "not set up yet"}])
 
     def test_terminal_page(self):
-        cfg = {**CONFIG, "minecraft": "http://192.168.0.177:9106/stats.json", "home": "127.0.0.",
+        cfg = {**CONFIG, "minecraft": "http://192.0.2.13:9106/stats.json", "home": "127.0.0.",
                "console": os.path.join(HERE, "..", "watch", "console.html")}
-        for home, want in (("127.0.0.", 200), ("192.168.0.", 403)):
+        for home, want in (("127.0.0.", 200), ("192.0.2.", 403)):
             s = ThreadingHTTPServer(("127.0.0.1", 0), w.make_handler(w.Watcher({**cfg, "home": home, "allow": []}, None), w.Traffic("x")))
             threading.Thread(target=s.serve_forever, daemon=True).start()
             self.addCleanup(s.server_close); self.addCleanup(s.shutdown)
@@ -168,8 +168,8 @@ class Minecraft(unittest.TestCase):
                     page, policy = r.read().decode(), r.headers["Content-Security-Policy"]
                     self.assertEqual(want, 200)
                     self.assertNotIn("@@", page)
-                    self.assertIn("connect-src http://192.168.0.177:9107", policy)
-                    self.assertIn("frame-ancestors http://192.168.0.178:3000", policy)
+                    self.assertIn("connect-src http://192.0.2.13:9107", policy)
+                    self.assertIn("frame-ancestors http://192.0.2.12:3000", policy)
                     self.assertIn('nonce="%s"' % policy.split("script-src 'nonce-")[1].split("'")[0], page)
             except urllib.error.HTTPError as e:
                 with e:
@@ -202,7 +202,7 @@ class Web(unittest.TestCase):
         self.assertEqual(get("/check/docker")[0], 503)
         for path in ("/", "/check/", "/check/nope", "/../etc/passwd", "/etc/temp-alert.conf"):
             self.assertEqual(get(path)[0], 404)
-        watcher.cfg = {**CONFIG, "allow": ["192.168.0.178"]}
+        watcher.cfg = {**CONFIG, "allow": ["192.0.2.12"]}
         self.assertEqual(get("/status.json")[0], 403)
 
 
@@ -215,7 +215,7 @@ class Live(unittest.TestCase):
                 self.assertTrue(result[0], c["id"])
 
     def test_silent_dns_server_fails(self):
-        self.assertFalse(w.run_check({"type": "dns", "target": "192.168.0.251"})[0])
+        self.assertFalse(w.run_check({"type": "dns", "target": "192.0.2.99"})[0])
 
     def test_ntfy_is_reachable_when_dns_is_down(self):
         real = socket.getaddrinfo

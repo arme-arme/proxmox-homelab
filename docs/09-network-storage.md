@@ -86,6 +86,8 @@ net use Z: \\SERVER\files /persistent:yes
 
 ## Using the script
 
+First [put in your own addresses](../README.md#addresses). Then copy the `file-server` folder from `ready` to the Proxmox host, and run what you need:
+
 ```bash
 bash setup.sh test long   # read 20 GB and count connection errors
 bash setup.sh erase       # ERASES the external SSD, after asking

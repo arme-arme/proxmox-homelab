@@ -55,7 +55,7 @@ After a few days of use, the first version felt crowded: about 20 links, and eve
 
 **How it's made:** the background and the title are drawn as pictures by [`build.js`](../homepage/theme/build.js) and put straight into `custom.css`, so they need no separate picture files. The fireflies are a small script, [`custom.js`](../homepage/config/custom.js), that draws 24 dots about 30 times a second and stops while the tab is hidden.
 
-**From outside my home,** the dashboard opens through [Tailscale](03-tailscale.md). The server passes on traffic to my whole home network, `192.168.0.0/24`, so my own devices on Tailscale can also reach the other pages at home, such as the router and AdGuard. An earlier version of this page said that only the dashboard's address was passed on, which was wrong.
+**From outside my home,** the dashboard opens through [Tailscale](03-tailscale.md). The server passes on traffic to my whole home network, `192.0.2.0/24`, so my own devices on Tailscale can also reach the other pages at home, such as the router and AdGuard. An earlier version of this page said that only the dashboard's address was passed on, which was wrong.
 
 This is convenient, but it also means that a stolen phone or a stolen Tailscale login reaches everything at home and not one page. [Tailscale's access rules](https://tailscale.com/docs/features/access-control) can narrow it later to certain devices, addresses and ports.
 A green dot means the service answered, and a red one means it didn't. How the checks and phone notifications work is on its own page: [Service monitoring](07-service-monitoring.md).
@@ -81,7 +81,7 @@ There are no real passwords in these files. Words like `@@PVE_SECRET@@` are plac
 
 ## Installing the customization
 
-Copy the `homepage` folder to the Proxmox host, then run:
+First [put in your own addresses](../README.md#addresses). Then copy the `homepage` folder from `ready` to the Proxmox host, and run:
 
 ```bash
 bash setup.sh
@@ -105,7 +105,7 @@ To undo the last change to the page:
 bash setup.sh restore
 ```
 
-The IP addresses in the script and config are from my network, so they need changing anywhere else.
+The IP addresses in the script and config are examples, and `setup.sh` stops if it still finds them.
 
 ## The login
 

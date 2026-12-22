@@ -8,12 +8,13 @@ set -euo pipefail
 umask 077
 
 CT=${CT:-101}
-URL=${URL:-http://192.168.0.178:3000}
+URL=${URL:-http://192.0.2.12:3000}
 WATCH=${WATCH:-/etc/homelab-watch.json}
 KEEP=${KEEP:-/root/homepage-login}          # what "off" needs to undo the change
 
 die() { echo "STOPPED: $*" >&2; exit 1; }
 [ "$(id -u)" = 0 ] || die "run this as root on the Proxmox host."
+case "$URL" in *//192[.]0[.]2[.]*) die "URL is still an example address. Run use-my-addresses.sh first." ;; esac
 case "${1:-}" in check|on|off) ;; *) die "use: bash homepage-password.sh check | on | off" ;; esac
 
 # ---------- the part that runs inside the Homepage container ----------
