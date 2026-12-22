@@ -55,7 +55,9 @@ After a few days of use, the first version felt crowded: about 20 links, and eve
 
 **How it's made:** the background and the title are drawn as pictures by [`build.js`](../homepage/theme/build.js) and put straight into `custom.css`, so they need no separate picture files. The fireflies are a small script, [`custom.js`](../homepage/config/custom.js), that draws 24 dots about 30 times a second and stops while the tab is hidden.
 
-**From outside my home,** the dashboard opens through [Tailscale](03-tailscale.md). The server passes on traffic to the dashboard's address only, not to the rest of my home network, so the router, AdGuard and file server pages still only work at home.
+**From outside my home,** the dashboard opens through [Tailscale](03-tailscale.md). The server passes on traffic to my whole home network, `192.168.0.0/24`, so my own devices on Tailscale can also reach the other pages at home, such as the router and AdGuard. An earlier version of this page said that only the dashboard's address was passed on, which was wrong.
+
+This is convenient, but it also means that a stolen phone or a stolen Tailscale login reaches everything at home and not one page. [Tailscale's access rules](https://tailscale.com/docs/features/access-control) can narrow it later to certain devices, addresses and ports.
 A green dot means the service answered, and a red one means it didn't. How the checks and phone notifications work is on its own page: [Service monitoring](07-service-monitoring.md).
 
 ## Files
