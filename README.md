@@ -32,7 +32,7 @@ flowchart LR
 | Minecraft server | A modded game server my friends can join, fenced off from my home network | [Game server](docs/08-minecraft-server.md) |
 | Network storage | An external SSD that shows up as a drive in Windows | [File server](docs/09-network-storage.md) |
 | Disk health | State, errors, temperature and speed of both SSDs, with phone alerts | [Disk health](docs/11-disk-health.md) |
-| Backups | Minecraft goes to a second disk every 3 hours, and players are warned first | [Backups](docs/12-backups.md) |
+| Backups | Minecraft goes to a second disk every 3 hours, and players are warned first. Paused while nobody plays | [Backups](docs/12-backups.md) |
 
 **Hardware:** HP EliteBook 2560p, Intel Core i5-2410M, 8 GB RAM. It runs with the lid closed, at 25–46 °C when mostly idle.
 

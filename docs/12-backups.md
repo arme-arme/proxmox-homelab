@@ -15,6 +15,8 @@ The world and its backups were on the same old SSD. I wanted automatic backups o
 | Asked what happens to players during a backup, and came up with the chat warnings | Wrote the script that sends them, and tested it |
 | Installed the script on the server | Wrote this page |
 
+> **Paused since December 2026:** I'm not playing at the moment, so the job is switched off in Proxmox and the backups that exist are kept. It has to be switched on again before the next game under **Datacenter → Backup**. This page describes how it works when it is on.
+
 ## The backup job
 
 | Setting | Value | Why |
