@@ -56,6 +56,8 @@ A dashboard error that led through two Proxmox services and a stuck process to a
 |---|---|
 | No port forwarding to the server | The Proxmox login page shouldn't be reachable from the internet |
 | Tailscale for remote access | Only devices signed in to my private network can connect |
+| Two-factor login for Proxmox | A stolen password alone doesn't open the server. How I set it up is in my [dashboard guide](https://github.com/arme-arme/noc-homelab-guide/blob/main/docs/12-protect-the-logins.md) |
+| A login on Homepage | The page shows which services I run and how they are doing, which is useful to an attacker |
 | AdGuard in its own container | A problem there is kept apart from the Proxmox host, and it can be restored on its own |
 | Service checks run without admin rights | A bug in my own script can do less damage |
 | Public game server kept away from the home network | Strangers can reach it, so a break-in there must not reach my other devices |
@@ -91,9 +93,9 @@ A dashboard error that led through two Proxmox services and a stuck process to a
 - [x] Restore a backup as a test
 - [ ] Back up the other containers too
 - [ ] Use AdGuard on my phone, at home and away
-- [ ] Turn on two-factor login for Proxmox
+- [x] Turn on two-factor login for Proxmox
 - [ ] Learn the Proxmox firewall and write rules for it
-- [ ] Put a login on the dashboard
+- [x] Put a login on the dashboard
 - [x] Get a warning if a service goes offline
 - [ ] Get a warning if the whole server goes offline, sent from another device
 - [ ] Put a read-only helper between Homepage and Docker

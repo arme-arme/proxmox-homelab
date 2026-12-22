@@ -24,7 +24,7 @@ A small Python service called [`homelab-watch`](../homepage/watch/homelab-watch)
 | Proxmox | Its web page answers |
 | AdGuard Home | It answers a DNS question, which is the part my devices depend on |
 | Homepage | Its health page answers |
-| Docker containers | Every container is running and not unhealthy |
+| Docker containers | Every container is running and not unhealthy. Paused while [Homepage's login](06-homepage-dashboard.md#the-login) is on, because this check asks Homepage without a login |
 | Tailscale | The server is connected to my private network |
 | Main SSD, external SSD | Their [health check](11-disk-health.md) says they can be used |
 | Temperature alerts | The [temperature check](05-temperature-alerts.md) ran in the last 4 minutes, and ntfy answers |

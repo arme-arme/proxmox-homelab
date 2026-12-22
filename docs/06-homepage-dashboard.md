@@ -73,6 +73,7 @@ A green dot means the service answered, and a red one means it didn't. How the c
 | [`custom.js`](../homepage/config/custom.js) | The fireflies |
 | [`theme/`](../homepage/theme/) | Where `custom.css` comes from: the drawings ([`scenes.js`](../homepage/theme/scenes.js)), the style and the build script |
 | [`setup.sh`](../homepage/setup.sh) | Runs on the Proxmox host |
+| [`homepage-password.sh`](../homepage/homepage-password.sh) | Switches [the login](#the-login) on and off |
 | [`render.py`](../homepage/render.py) | Makes a card for each disk, VM, LXC and Docker container, and leaves out the Minecraft section when there is no such server |
 | [`inside.sh`](../homepage/inside.sh) | Runs inside the Homepage container |
 
@@ -106,6 +107,34 @@ bash setup.sh restore
 
 The IP addresses in the script and config are from my network, so they need changing anywhere else.
 
+## The login
+
+At first, everybody on my home network could open the page and see which services I run and how they are doing. Homepage has a password login of its own that is switched off by default, so I switched it on instead of adding another program.
+
+Docker can't add a setting to a container that already exists. The script therefore makes a copy of the container with the same settings plus the login, compares the two, and only then replaces the old one. On the Proxmox host:
+
+```bash
+bash homepage-password.sh check
+bash homepage-password.sh on
+```
+
+`check` changes nothing on the running page. `on` asks for a password of at least 12 characters, which stays invisible, and then tests the result. If the page still opens without a password, it goes back by itself. To undo it:
+
+```bash
+bash homepage-password.sh off
+```
+
+**What to know:**
+
+- **Keep the stopped container `homepage-before-login`.** `off` needs it.
+- **For a new password,** run `off`, then `on`.
+- **Before `setup.sh`,** run `off`, and `on` again afterwards. `setup.sh` reads the page without a login, so it would take the login page for a broken one and put the old page back. It now stops first and says so.
+- **An update of Homepage** replaces the container, and the login with it. I plan to run `off`, update, then `on`, but haven't tried that yet.
+- **One service check is paused** while the login is on: the one for the [Docker containers](07-service-monitoring.md), because it asks Homepage without a login. The check that Homepage itself is up still works, because its health page stays open.
+- **The script is made for my setup:** Homepage started with a single `docker run`, not with Docker Compose. It stops if it finds something else.
+
+**What went wrong:** the first version expected Docker Compose, and the second was too strict and stopped at two harmless differences, such as the same folders listed in another order. Both stopped before changing anything, which is why the script compares first.
+
 ## Testing
 
 **Before installing,** against a fake Proxmox on a PC:
@@ -128,8 +157,9 @@ The IP addresses in the script and config are from my network, so they need chan
 | Proxmox card | Live data, 2 of 2 containers running |
 | AdGuard card | Live data, 495 of 4,046 queries blocked (about 12%) |
 | Proxmox, AdGuard and router status | All answered |
+| Login | Without a saved login, the page, its data and its Docker information all lead to the login page |
 
-The undo and the automatic rollback were only tested on the fake setup.
+The undo and the automatic rollback were only tested on the fake setup. The undo of the login was only tested on a copy.
 
 **A mistake I fixed later:** the first version of the script tried to restart Homepage as a normal system service, but mine runs in Docker. The page still changed, because Homepage rereads its settings by itself. The script now checks for Docker first.
 
@@ -139,6 +169,6 @@ The undo and the automatic rollback were only tested on the fake setup.
 - **The AdGuard login is the full one.** The Homepage widget uses the same login as the AdGuard web page, so the saved password could change settings.
 - **Logins are stored as plain text on the server.** The script limits those files to their owner, but anyone with root access can read them.
 - **Logins don't show up in the page's service list.** I checked what Homepage sends to the browser there, and the usernames and passwords weren't in it.
-- **The dashboard has no login of its own.** Anyone on my home network can open it and see the status and links. From outside, only my own devices on Tailscale can reach it. It isn't open to the internet, and adding a login is on my list.
+- **The login has limits.** The page uses `http`, so the password crosses my home network unencrypted, and I use it nowhere else. It is also stored as plain text in the container's settings, where root can read it. From outside, only my own devices on Tailscale can reach the page. It isn't open to the internet.
 - **Homepage can talk to Docker directly.** That's how it shows container status, but Docker access is powerful: someone who broke into Homepage could control the other containers on the same Docker. A read-only helper in between would be safer.
 - **It runs on the server it watches.** If the server is off, the dashboard is off too.

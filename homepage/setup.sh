@@ -26,6 +26,12 @@ if [ "${1:-}" = no-alerts ]; then
   exit 0
 fi
 
+# With Homepage's own login on, step 7 would take the login page for a broken page.
+if [ "${1:-}" != restore ] &&
+   [ "$(curl -s -o /dev/null -m 8 -w '%{http_code}' "$HOMEPAGE/api/services" || true)" = 307 ]; then
+  die "Homepage's login is on, and nothing was changed. Run homepage-password.sh off, then this, then homepage-password.sh on."
+fi
+
 echo "1/7 Looking for the Homepage container..."
 CT=""
 for id in $(pct list | awk 'NR>1 && $2=="running"{print $1}'); do
